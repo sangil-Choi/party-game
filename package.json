@@ -2,8 +2,10 @@
   "name": "year-end-party-board",
   "private": true,
   "type": "module",
-  "engines": { "node": "24.x" },
+  "engines": { "node": ">=20" },
   "scripts": {
-    "start": "node server.mjs"
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "test": "node test/smoke.mjs"
   }
 }
