@@ -6,7 +6,7 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 #app{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:0 16px 180px}
 .fx{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.fl{position:absolute;top:0;left:var(--l);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);box-shadow:0 0 8px rgba(255,255,255,.9);animation:fall var(--d) linear var(--dl) infinite}
+.fl{position:absolute;top:0;left:var(--l);width:var(--s);height:var(--s);border-radius:50%;background:#fff;opacity:var(--o);box-shadow:0 0 4px rgba(255,255,255,.5);animation:fall var(--d) linear var(--dl) infinite}
 .fl.g{width:auto;height:auto;background:none;box-shadow:none;color:#fff;font-size:var(--s);line-height:1;text-shadow:0 0 8px rgba(255,255,255,.8)}
 @keyframes fall{0%{transform:translate(0,-8vh) rotate(0)}50%{transform:translate(var(--x),50vh) rotate(180deg)}100%{transform:translate(0,108vh) rotate(360deg)}}
 .sp{position:absolute;left:var(--l);top:var(--t);width:var(--s);height:var(--s);background:#fff3c4;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);filter:drop-shadow(0 0 4px #ffe9a3);animation:twk var(--d) ease-in-out var(--dl) infinite;opacity:0}

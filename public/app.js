@@ -348,9 +348,9 @@ setInterval(tick, 100);
   fx.className = 'fx'; fx.setAttribute('aria-hidden', 'true');
   let h = '';
   const R = rnd('snow');
-  for (let i = 0; i < 55; i++) h += `<i class="fl" style="--l:${(R() * 100).toFixed(1)}%;--s:${(2 + R() * 5).toFixed(1)}px;--o:${(0.45 + R() * 0.5).toFixed(2)};--d:${(7 + R() * 10).toFixed(1)}s;--dl:-${(R() * 17).toFixed(1)}s;--x:${(R() * 60 - 30).toFixed(0)}px"></i>`;
-  for (let i = 0; i < 14; i++) h += `<i class="fl g" style="--l:${(R() * 100).toFixed(1)}%;--s:${(12 + R() * 12).toFixed(0)}px;--o:${(0.6 + R() * 0.35).toFixed(2)};--d:${(10 + R() * 10).toFixed(1)}s;--dl:-${(R() * 20).toFixed(1)}s;--x:${(R() * 80 - 40).toFixed(0)}px">❄</i>`;
-  for (let i = 0; i < 16; i++) h += `<i class="sp" style="--l:${(R() * 96).toFixed(1)}%;--t:${(R() * 96).toFixed(1)}%;--s:${(8 + R() * 12).toFixed(0)}px;--d:${(2 + R() * 3).toFixed(1)}s;--dl:-${(R() * 5).toFixed(1)}s"></i>`;
+  for (let i = 0; i < 22; i++) h += `<i class="fl" style="--l:${(R() * 100).toFixed(1)}%;--s:${(1.5 + R() * 2.5).toFixed(1)}px;--o:${(0.2 + R() * 0.3).toFixed(2)};--d:${(7 + R() * 10).toFixed(1)}s;--dl:-${(R() * 17).toFixed(1)}s;--x:${(R() * 60 - 30).toFixed(0)}px"></i>`;
+  for (let i = 0; i < 4; i++) h += `<i class="fl g" style="--l:${(R() * 100).toFixed(1)}%;--s:${(8 + R() * 5).toFixed(0)}px;--o:${(0.2 + R() * 0.2).toFixed(2)};--d:${(10 + R() * 10).toFixed(1)}s;--dl:-${(R() * 20).toFixed(1)}s;--x:${(R() * 80 - 40).toFixed(0)}px">❄</i>`;
+  for (let i = 0; i < 6; i++) h += `<i class="sp" style="--l:${(R() * 96).toFixed(1)}%;--t:${(R() * 96).toFixed(1)}%;--s:${(8 + R() * 12).toFixed(0)}px;--d:${(2 + R() * 3).toFixed(1)}s;--dl:-${(R() * 5).toFixed(1)}s"></i>`;
   fx.innerHTML = h;
   document.body.appendChild(fx);
 }
