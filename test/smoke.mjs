@@ -25,6 +25,7 @@ await assert.rejects(call({ a: 'go', to: 1 }), /마스터/);
 let g = await load();
 const mqs = people.filter((p) => !p.nb).map((p) => g.players[p.pid].mq);
 assert.equal(new Set(mqs).size, MQ.length, '멤버 질문 7개가 하나씩 배정');
+assert.deepEqual(mqs, MQ.map((_, i) => i), '입장 순서대로 1번 질문부터 배정');
 const nbId = people[7].pid;
 assert.equal(view(g, { pid: people[0].pid }).me.nq, null, '멤버에게는 뉴비 질문을 안 보냄');
 assert.equal(view(g, { pid: nbId }).me.nq.length, NQ.length);

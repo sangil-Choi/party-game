@@ -6,8 +6,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const LS = localStorage;
 const AVC = ['#d83a34', '#1f8a55', '#a8771c', '#7a1f2b', '#2c5d8f', '#b5453a', '#3f7d5c', '#8a5a9e', '#c0662b', '#4a6fa5'];
 // 뉴비 전용 링크(?new=코드)로 들어오면 기억해 둠
-{ const nb = new URLSearchParams(location.search).get('new'); if (nb) { LS.setItem('nb', nb); history.replaceState(null, '', location.pathname); } }
-const NB = LS.getItem('nb') || '';
+{ const nb = new URLSearchParams(location.search).get('new'); if (nb) { sessionStorage.setItem('nb', nb); history.replaceState(null, '', location.pathname); } localStorage.removeItem('nb'); }
+const NB = sessionStorage.getItem('nb') || '';
 const ID = { pid: LS.getItem('pid') || '', tok: LS.getItem('tok') || '', m: LS.getItem('m') || '', host: LS.getItem('host') === '1' };
 const saveId = () => { for (const k of ['pid', 'tok', 'm']) ID[k] ? LS.setItem(k, ID[k]) : LS.removeItem(k); ID.host ? LS.setItem('host', '1') : LS.removeItem('host'); };
 const blankForm = () => ({ name: '', real: '', newbie: Boolean(NB), icon: 'gift', gift: '', desc: '', tl: ['', '', ''], tlLie: 2, na: [], ma: '' });
@@ -196,7 +196,7 @@ function stage(st) {
 
 // ---------- 탭 ----------
 const ico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const top = () => `<div class="top"><span class="room">${ID.host ? `진행자 · 참가자 ${IDS().length}명` : `2026 연말 파티 · ${IDS().length}명 입장`}</span>${!ID.host && ME() && !V.started ? `<button class="chip" data-a="editme">${ico('pen')}수정</button>` : ''}<button class="chip${U.wide ? ' on' : ''}" data-a="tv" aria-pressed="${U.wide}">${ico('tv')}${U.wide ? '작게 보기' : '크게 보기'}</button><button class="chip${isM() ? ' on' : ''}" data-a="key" aria-label="마스터 권한">${ico('key')}</button></div>`;
+const top = () => `<div class="top"><span class="room">${ID.host ? `진행자 · 참가자 ${IDS().length}명` : `2026 연말 파티 · ${IDS().length}명 입장`}</span>${!ID.host && ME() && !V.started ? `<button class="chip" data-a="editme">${ico('pen')}수정</button>` : ''}${bgmBtn()}<button class="chip${U.wide ? ' on' : ''}" data-a="tv" aria-pressed="${U.wide}">${ico('tv')}${U.wide ? '작게 보기' : '크게 보기'}</button><button class="chip${isM() ? ' on' : ''}" data-a="key" aria-label="마스터 권한">${ico('key')}</button></div>`;
 const tabs = () => `<nav class="tabs"><div>${[['home', '홈'], ['game', '게임'], ['rank', '순위']].map(([k, t]) => `<button class="${U.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${ico(k)}${t}</button>`).join('')}</div></nav>`;
 function nextLabel(st) {
   const nx = V.steps[V.step + 1];
@@ -257,7 +257,7 @@ function onb() {
   U.f ??= formFromMe();
   const b = U.ob, m = U.f;
   let h = '';
-  if (b === 0) h = `<h1 style="font-size:30px">파티에 오신 것을<br>환영해요! 🎄</h1><p class="sub" style="margin-bottom:0">먼저 닉네임과 이름을 알려 주세요.</p><p class="sub">로그인은 없어요. 이 휴대폰이 나를 기억해요.</p>
+  if (b === 0) h = `<h1 style="font-size:30px">파티에 오신 것을<br>환영해요! 🎄</h1><p class="sub" style="margin-bottom:0">먼저 닉네임과 이름을 알려 주세요.</p><p class="sub">로그인하지 않아도 정보가 저장돼요</p>
   <label class="f" for="o-name">닉네임 <span class="sub">(화면에 크게 보여요)</span></label><input class="inp" id="o-name" data-b="f.name" value="${esc(m.name)}" placeholder="예: 산타클로스" maxlength="12" autocomplete="off">
   <label class="f" for="o-real">이름 <span class="sub">(누가 누군지 알 수 있게 닉네임 옆에 작게 보여요)</span></label><input class="inp" id="o-real" data-b="f.real" value="${esc(m.real)}" placeholder="예: 김산타" maxlength="10" autocomplete="off">
   ${m.newbie ? '<p class="sub" style="margin-top:16px">처음이시죠? 친구들에게 나를 소개하는 퀴즈도 적어 볼게요</p>' : ''}`;
@@ -271,11 +271,13 @@ function onb() {
     ? `<h1 style="font-size:30px">친구들에게 나를 소개하는<br>퀴즈를 적어 볼게요</h1><p class="sub">정답만 적어 주세요. 다른 사람들이 맞힐 거예요!</p>${nqList().map((q, k) => `<label class="qb"><b>Q${k + 1}. ${esc(mine(q))}</b><input class="inp" data-b="f.na.${k}" value="${esc(m.na[k] || '')}" placeholder="내 답 (짧게)" maxlength="40"></label>`).join('')}`
     : `<h1 style="font-size:30px">나에게 배정된<br>질문이에요</h1><p class="sub">멤버에게 질문이 하나씩 랜덤으로 배정돼요. 퀴즈 때 다른 사람들이 이 질문으로 나를 맞혀요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">랜덤 배정</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="40"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p>`;
   if (b === 4) { const row = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px;margin-top:8px;align-items:flex-start"><span class="sub" style="flex:none">${k}</span><b style="text-align:right">${esc(v)}</b></div>`;
+    // 질문(작게)과 답(크게)을 위아래로 나눠, 글이 길어도 줄바꿈이 자연스럽게
+    const qa = (n, k, v) => `<div class="rv"><div class="k">${n ? `<b class="qn">${n}</b>` : ''}<span>${esc(k)}</span></div><div class="v${v ? '' : ' empty'}">${v ? esc(v) : '아직 안 적었어요'}</div></div>`;
     h = `<h1 style="font-size:30px">마지막으로<br>확인해 주세요</h1><p class="sub">고칠 게 있으면 "이전"을 눌러 주세요</p>
     <h3 style="margin-top:20px">내가 준비한 선물</h3><div class="prev">${previewCard()}</div>
     <h3 style="margin-top:20px">나</h3><div class="box" style="margin-top:8px">${row('닉네임', m.name)}${row('이름', m.real)}</div>
-    <h3 style="margin-top:20px">올해의 나</h3><div class="box" style="margin-top:8px">${row('✅ 진실 1', m.tl[0])}${row('✅ 진실 2', m.tl[1])}${row('🤥 거짓말', m.tl[2])}</div>
-    <h3 style="margin-top:20px">${m.newbie ? '나를 소개하는 퀴즈' : '나에게 배정된 질문'}</h3><div class="box" style="margin-top:8px">${m.newbie ? nqList().map((q, k) => row(mine(q), m.na[k] || '')).join('') : row(mine(V.me?.mqText || ''), m.ma)}</div>`; }
+    <h3 style="margin-top:20px">올해의 나</h3><div class="box" style="margin-top:8px">${qa('', '✅ 진실 1', m.tl[0])}${qa('', '✅ 진실 2', m.tl[1])}${qa('', '🤥 거짓말', m.tl[2])}</div>
+    <h3 style="margin-top:20px">${m.newbie ? '나를 소개하는 퀴즈' : '나에게 배정된 질문'}</h3><div class="box" style="margin-top:8px">${m.newbie ? nqList().map((q, k) => qa('Q' + (k + 1), mine(q), m.na[k] || '')).join('') : qa('Q', mine(V.me?.mqText || ''), m.ma)}</div>`; }
   const started = V.started && !U.edit;
   return `<div class="top"><button class="chip" data-a="obback" style="${b || U.edit ? '' : 'visibility:hidden'}">${b ? '이전' : '취소'}</button><span style="flex:1"></span>${U.edit ? '' : `<button class="chip" data-a="hostin">${ico('key')}마스터로 입장</button>`}</div><div class="prog">${Array.from({ length: OB_N }, (_, k) => `<i class="${k <= b ? 'on' : ''}"></i>`).join('')}</div>${started && b === 0 ? '<div class="prz">게임이 이미 시작됐어요. 지금 입장하면 구경만 할 수 있어요.</div>' : ''}${h}<p class="err" role="alert">${esc(U.err)}</p><button class="btn yel" data-a="${b < OB_N - 1 ? 'obnext' : 'enter'}" ${U.busy ? 'disabled' : ''}>${b < OB_N - 1 ? '다음' : U.edit ? '저장하기' : '파티에 입장할게요!'}</button>`;
 }
@@ -331,19 +333,23 @@ function render() {
   bgm();
   tick();
 }
-// 입장 화면 배경 음악. 브라우저는 소리 자동 재생을 막아서, 처음 화면을 누를 때 켜요.
+// 배경 음악: 앱 내내 이어져요. 브라우저가 소리 자동 재생을 막아서 처음 화면을 누를 때 켜요.
+// 재생기는 #app 밖에 있어서 화면이 다시 그려져도 끊기지 않아요.
 const BGM = '0bhsXykXxfg', bgmEl = document.getElementById('bgm');
 let bgmOn = false, bgmOff = false;
+const bgmBtn = () => `<button class="chip" data-a="${bgmOn ? 'bgmoff' : 'bgmon'}" aria-label="${bgmOn ? '음악 끄기' : '음악 켜기'}">${bgmOn ? '🔊' : '🔇'}</button>`;
 function bgm(start) {
-  const show = Boolean(V) && !inApp();
-  bgmEl.hidden = !show;
-  if (!show) { if (bgmOn) { bgmEl.innerHTML = ''; bgmOn = false; } return; }
+  if (!V) return;
   if (start && !bgmOn) {
     bgmOn = true;
-    bgmEl.innerHTML = `<iframe src="https://www.youtube.com/embed/${BGM}?autoplay=1&loop=1&playlist=${BGM}&playsinline=1&controls=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="배경 음악"></iframe><button class="chip" data-a="bgmoff">🔇 음악 끄기</button>`;
-  } else if (!bgmOn && !bgmEl.innerHTML.includes('bgmon')) bgmEl.innerHTML = '<button class="chip" data-a="bgmon">🎵 음악 켜기</button>';
+    bgmEl.insertAdjacentHTML('afterbegin', `<iframe src="https://www.youtube.com/embed/${BGM}?autoplay=1&loop=1&playlist=${BGM}&playsinline=1&controls=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="배경 음악"></iframe>`);
+  }
+  // 입장 화면에는 위쪽 바가 없어서 오른쪽 아래에 버튼을 따로 둬요
+  const btn = bgmEl.querySelector('.chip'), want = inApp() ? '' : bgmBtn();
+  if (btn) btn.remove();
+  if (want) bgmEl.insertAdjacentHTML('beforeend', want);
 }
-document.addEventListener('pointerdown', (e) => { if (!bgmOn && !bgmOff && !e.target.closest('#bgm')) bgm(true); }, true);
+document.addEventListener('pointerdown', (e) => { if (!bgmOn && !bgmOff && !e.target.closest('[data-a=bgmon],[data-a=bgmoff]')) { bgm(true); render(); } }, true);
 function tick() {
   if (!V || !inApp()) return;
   const st = cur();
@@ -397,8 +403,8 @@ async function saveForm2(extra) {
 }
 const step = (to, force) => quiet(act({ a: 'go', to, force }).then(() => { U.tab = 'game'; window.scrollTo(0, 0); render(); }));
 const ACT = {
-  bgmon() { bgmOff = false; bgm(true); },
-  bgmoff() { bgmOff = true; bgmOn = false; bgmEl.innerHTML = ''; bgm(); },
+  bgmon() { bgmOff = false; bgm(true); render(); },
+  bgmoff() { bgmOff = true; bgmOn = false; bgmEl.querySelector('iframe')?.remove(); render(); },
   noop() {},
   tab(v) { U.tab = v; render(); window.scrollTo(0, 0); },
   next() { step(V.step + 1); },
