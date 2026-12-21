@@ -340,7 +340,7 @@ function bgm(start) {
   if (!show) { if (bgmOn) { bgmEl.innerHTML = ''; bgmOn = false; } return; }
   if (start && !bgmOn) {
     bgmOn = true;
-    bgmEl.innerHTML = `<iframe src="https://www.youtube.com/embed/${BGM}?autoplay=1&loop=1&playlist=${BGM}&playsinline=1&controls=1" allow="autoplay; encrypted-media" title="배경 음악"></iframe><button class="chip" data-a="bgmoff">🔇 음악 끄기</button>`;
+    bgmEl.innerHTML = `<iframe src="https://www.youtube.com/embed/${BGM}?autoplay=1&loop=1&playlist=${BGM}&playsinline=1&controls=1&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="배경 음악"></iframe><button class="chip" data-a="bgmoff">🔇 음악 끄기</button>`;
   } else if (!bgmOn && !bgmEl.innerHTML.includes('bgmon')) bgmEl.innerHTML = '<button class="chip" data-a="bgmon">🎵 음악 켜기</button>';
 }
 document.addEventListener('pointerdown', (e) => { if (!bgmOn && !bgmOff && !e.target.closest('#bgm')) bgm(true); }, true);
