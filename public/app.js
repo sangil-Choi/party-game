@@ -69,7 +69,7 @@ const isM = () => Boolean(V?.master);
 const inGame = () => Boolean(ME() && IDS().includes(ME()));
 const cur = () => V.steps[V.step];
 const C = () => V.cur;
-const mine = (s) => String(s || '').replace(/\{[nf]\}의/, '나의');
+const mine = (s) => String(s || '').replace(/\{[nf]\}의/, '나의').replace(/\{[nf]\}이\(가\)/, '내가');
 const gift = (id) => { const p = P(id); return [p.gift || '비밀 선물', p.desc || '', p.icon || 'gift']; };
 const SC = (id) => V.scores[id] || [0, 0, 0];
 const tot = (id) => SC(id).reduce((a, b) => a + b, 0);
@@ -275,8 +275,8 @@ function onb() {
   <p class="sub" style="margin-top:18px">미리 보기</p><div class="prev">${previewCard()}</div>`;
   if (b === 2) h = `<h1 style="font-size:30px">올해의 나,<br>진실 둘 거짓말 하나</h1><p class="sub">올해 있었던 진짜 일 2개와 그럴듯한 거짓말 1개를 적어 주세요. 게임 때는 순서가 섞여서 나와요. 점수는 없는 몸풀기예요!</p>${[['진실 1', '예: 올해 처음 마라톤을 뛰었다'], ['진실 2', '예: 혼자 해외여행을 다녀왔다'], ['거짓말', '예: 길에서 연예인한테 사인을 받았다']].map(([t, ph], k) => `<label class="f" for="o-tl${k}">${k === 2 ? '🤥 ' : '✅ '}${t}</label><input class="inp" id="o-tl${k}" data-b="f.tl.${k}" value="${esc(m.tl[k])}" placeholder="${ph}" maxlength="40">`).join('')}`;
   if (b === 3) h = m.newbie
-    ? `<h1 style="font-size:30px">친구들에게 나를 소개하는<br>퀴즈를 적어 볼게요</h1><p class="sub">정답만 적어 주세요. 다른 사람들이 맞힐 거예요!</p>${nqList().map((q, k) => `<label class="qb"><b>Q${k + 1}. ${esc(mine(q))}</b><input class="inp" data-b="f.na.${k}" value="${esc(m.na[k] || '')}" placeholder="내 답 (짧게)" maxlength="20"></label>`).join('')}`
-    : `<h1 style="font-size:30px">나에게 배정된<br>질문이에요</h1><p class="sub">멤버에게 질문이 하나씩 랜덤으로 배정돼요. 뉴비가 이 질문으로 나를 맞혀요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">랜덤 배정</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="20"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p>`;
+    ? `<h1 style="font-size:30px">친구들에게 나를 소개하는<br>퀴즈를 적어 볼게요</h1><p class="sub">정답만 적어 주세요. 다른 사람들이 맞힐 거예요!</p>${nqList().map((q, k) => `<label class="qb"><b>Q${k + 1}. ${esc(mine(q))}</b><input class="inp" data-b="f.na.${k}" value="${esc(m.na[k] || '')}" placeholder="내 답 (짧게)" maxlength="40"></label>`).join('')}`
+    : `<h1 style="font-size:30px">나에게 배정된<br>질문이에요</h1><p class="sub">멤버에게 질문이 하나씩 랜덤으로 배정돼요. 뉴비가 이 질문으로 나를 맞혀요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">랜덤 배정</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="40"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p>`;
   if (b === 4) { const row = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px;margin-top:8px;align-items:flex-start"><span class="sub" style="flex:none">${k}</span><b style="text-align:right">${esc(v)}</b></div>`;
     h = `<h1 style="font-size:30px">마지막으로<br>확인해 주세요</h1><p class="sub">고칠 게 있으면 "이전"을 눌러 주세요</p>
     <h3 style="margin-top:20px">내가 준비한 선물</h3><div class="prev">${previewCard()}</div>
@@ -322,7 +322,7 @@ function sheet() {
   }
   if (s.k === 'quiz') {
     const R = V.review || [];
-    h = `<h2>퀴즈 검수</h2><p class="sub">입장할 때 받은 답과 오답 보기예요. 오답은 후보 목록에서 자동으로 골랐어요. 마음에 안 들면 고쳐서 저장하세요. 보기 순서는 퀴즈 때 섞여요.</p>${R.length ? R.map((q) => `<div class="qb"><b>${esc(q.label)}</b><div class="row wrap" style="margin-top:8px"><span class="tag y">정답 · ${esc(q.answer)}</span>${q.custom ? '<span class="tag">직접 고침</span>' : ''}</div>${[0, 1, 2].map((j) => `<input class="inp" style="margin-top:6px" id="d-${q.key}-${j}" value="${esc(q.d[j] || '')}" maxlength="30" aria-label="오답 ${j + 1}">`).join('')}<div class="row" style="gap:8px;margin-top:8px"><button class="chip" data-a="optsave" data-v="${q.key}">저장</button>${q.custom ? `<button class="chip" data-a="optauto" data-v="${q.key}">자동으로 되돌리기</button>` : ''}</div></div>`).join('') : '<p class="note">아직 입장을 마친 사람이 없어요</p>'}<button class="btn" style="margin-top:14px" data-a="close">닫기</button>`;
+    h = `<h2>퀴즈 검수</h2><p class="sub">입장할 때 받은 답과 오답 보기예요. 오답은 후보 목록에서 자동으로 골랐어요. 마음에 안 들면 고쳐서 저장하세요. 보기 순서는 퀴즈 때 섞여요.</p>${R.length ? R.map((q) => `<div class="qb"><b>${esc(q.label)}</b><div class="row wrap" style="margin-top:8px"><span class="tag y">정답 · ${esc(q.answer)}</span>${q.custom ? '<span class="tag">직접 고침</span>' : ''}</div>${[0, 1, 2].map((j) => `<input class="inp" style="margin-top:6px" id="d-${q.key}-${j}" value="${esc(q.d[j] || '')}" maxlength="40" aria-label="오답 ${j + 1}">`).join('')}<div class="row" style="gap:8px;margin-top:8px"><button class="chip" data-a="optsave" data-v="${q.key}">저장</button>${q.custom ? `<button class="chip" data-a="optauto" data-v="${q.key}">자동으로 되돌리기</button>` : ''}</div></div>`).join('') : '<p class="note">아직 입장을 마친 사람이 없어요</p>'}<button class="btn" style="margin-top:14px" data-a="close">닫기</button>`;
   }
   return `<div class="sheet" data-a="close"><div data-a="noop" role="dialog" aria-modal="true">${h}</div></div>`;
 }
