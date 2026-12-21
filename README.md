@@ -13,7 +13,7 @@
 
 | 위치 | 내용 |
 | --- | --- |
-| `public/` | 화면. `app.js`(화면과 조작), `art.js`(아이콘·트리 그림), `content.js`(질문·단어 등 게임 내용), `style.css` |
+| `public/` | 화면. `app.js`(화면과 조작), `art.js`(아이콘·트리 그림), `content.js`(공개해도 되는 진행 안내 문구), `style.css` |
 | `api/state.js` | 지금 상태 읽기 (휴대폰이 1.5초마다 받아 감) |
 | `api/act.js` | 입장·답하기·마스터 진행 등 모든 조작 |
 | `lib/game.js` | 게임 규칙, 점수 계산, 권한 검사 |
