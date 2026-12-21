@@ -15,7 +15,7 @@ for (let i = 0; i < 8; i++) {
   const nb = i === 7;
   const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i, nb: nb ? 'secret1' : undefined });
   people.push({ pid, tok, nb });
-  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: i % 3, na: NQ.map((_, k) => '답' + k), ma: '서울', done: true } });
+  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, na: NQ.map((_, k) => '답' + k), ma: '서울', done: true } });
 }
 // 남의 토큰으로는 못 바꿈
 await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: 'x', set: { name: 'hack' } }), /다시 입장/);
@@ -48,7 +48,7 @@ for (let idx = 0; idx < S.length; idx++) {
       for (const p of people) if (p.pid !== v.cur.presenter) await call({ a: 'tlv', pid: p.pid, tok: p.tok, v: 1 });
       await act({ a: 'tlopen' }, M);
       const v2 = view(await load(), { pid: people[0].pid });
-      assert.equal(v2.cur.open, true); assert.equal(v2.cur.counts.reduce((a, b) => a + b), 7);
+      assert.equal(v2.cur.open, true); assert.equal(v2.cur.tl[v2.cur.lie], '다', '거짓말 칸이 섞인 뒤에도 맞게 표시'); assert.equal(v2.cur.counts.reduce((a, b) => a + b), 7);
       await act({ a: 'deck', d: 1 }, M);
     }
   }
