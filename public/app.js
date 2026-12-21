@@ -328,8 +328,22 @@ function render() {
   else app.innerHTML = top() + (U.wide ? tabs() : '') + (U.tab === 'home' ? home() : U.tab === 'game' ? gameTab() : rankTab()) + (U.wide ? '' : tabs()) + mbar();
   document.body.classList.toggle('wide', U.wide && inApp());
   sheetEl.innerHTML = U.sheet ? sheet() : '';
+  bgm();
   tick();
 }
+// 입장 화면 배경 음악. 브라우저는 소리 자동 재생을 막아서, 처음 화면을 누를 때 켜요.
+const BGM = '0bhsXykXxfg', bgmEl = document.getElementById('bgm');
+let bgmOn = false, bgmOff = false;
+function bgm(start) {
+  const show = Boolean(V) && !inApp();
+  bgmEl.hidden = !show;
+  if (!show) { if (bgmOn) { bgmEl.innerHTML = ''; bgmOn = false; } return; }
+  if (start && !bgmOn) {
+    bgmOn = true;
+    bgmEl.innerHTML = `<iframe src="https://www.youtube.com/embed/${BGM}?autoplay=1&loop=1&playlist=${BGM}&playsinline=1&controls=1" allow="autoplay; encrypted-media" title="배경 음악"></iframe><button class="chip" data-a="bgmoff">🔇 음악 끄기</button>`;
+  } else if (!bgmOn && !bgmEl.innerHTML.includes('bgmon')) bgmEl.innerHTML = '<button class="chip" data-a="bgmon">🎵 음악 켜기</button>';
+}
+document.addEventListener('pointerdown', (e) => { if (!bgmOn && !bgmOff && !e.target.closest('#bgm')) bgm(true); }, true);
 function tick() {
   if (!V || !inApp()) return;
   const st = cur();
@@ -383,6 +397,8 @@ async function saveForm2(extra) {
 }
 const step = (to, force) => quiet(act({ a: 'go', to, force }).then(() => { U.tab = 'game'; window.scrollTo(0, 0); render(); }));
 const ACT = {
+  bgmon() { bgmOff = false; bgm(true); },
+  bgmoff() { bgmOff = true; bgmOn = false; bgmEl.innerHTML = ''; bgm(); },
   noop() {},
   tab(v) { U.tab = v; render(); window.scrollTo(0, 0); },
   next() { step(V.step + 1); },
