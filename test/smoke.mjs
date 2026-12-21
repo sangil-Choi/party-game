@@ -1,16 +1,19 @@
 // 서버 규칙 점검: 메모리 저장소로 8명이 입장해서 마지막 트리 공개까지 진행합니다.
 import assert from 'node:assert/strict';
 import { act, load, view, steps, quizQ } from '../lib/game.js';
-import { NQ, MQ } from '../public/content.js';
+import { NQ, MQ } from '../lib/content.js';
+import * as db from '../lib/store.js';
 
 const M = { master: true }, U = { master: false };
 const call = (body, who = U) => act(body, who);
 await act({ a: 'reset' }, M);
+await db.setnx('nb', 'secret1');
+await assert.rejects(call({ a: 'join', name: 'x', real: 'y', nb: 'wrong' }), /뉴비 링크/);
 
 const people = [];
 for (let i = 0; i < 8; i++) {
   const nb = i === 7;
-  const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i, newbie: nb });
+  const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i, nb: nb ? 'secret1' : undefined });
   people.push({ pid, tok, nb });
   await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: i % 3, na: NQ.map((_, k) => '답' + k), ma: '서울', done: true } });
 }
@@ -23,6 +26,9 @@ let g = await load();
 const mqs = people.filter((p) => !p.nb).map((p) => g.players[p.pid].mq);
 assert.equal(new Set(mqs).size, MQ.length, '멤버 질문 7개가 하나씩 배정');
 const nbId = people[7].pid;
+assert.equal(view(g, { pid: people[0].pid }).me.nq, null, '멤버에게는 뉴비 질문을 안 보냄');
+assert.equal(view(g, { pid: nbId }).me.nq.length, NQ.length);
+assert.equal(view(g, { pid: people[0].pid, master: true }).nbCode, 'secret1');
 assert.equal(view(g, { pid: nbId }).newbie, nbId);
 
 // 오답 보기 직접 고치기

@@ -1,13 +1,16 @@
 // 연말 파티 게임보드 화면. 서버 상태(/api/state)를 주기적으로 받아 그리고, 조작은 /api/act로 보냅니다.
 import { GDEFS, GI, MYS, iconSvg, CC, ROT, OPC, ODEFS, star5, ORN, ONM, oicon, TI, inTree, GAR, LIGHTS, SNOW, SPK, SPOTS, IC } from './art.js';
-import { NQ, RL, RN, FLOW, RSUM, TIMER_MS } from './content.js';
+import { RL, RN, FLOW, RSUM, TIMER_MS } from './content.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const LS = localStorage;
 const AVC = ['#d83a34', '#1f8a55', '#a8771c', '#7a1f2b', '#2c5d8f', '#b5453a', '#3f7d5c', '#8a5a9e', '#c0662b', '#4a6fa5'];
+// 뉴비 전용 링크(?new=코드)로 들어오면 기억해 둠
+{ const nb = new URLSearchParams(location.search).get('new'); if (nb) { LS.setItem('nb', nb); history.replaceState(null, '', location.pathname); } }
+const NB = LS.getItem('nb') || '';
 const ID = { pid: LS.getItem('pid') || '', tok: LS.getItem('tok') || '', m: LS.getItem('m') || '', host: LS.getItem('host') === '1' };
 const saveId = () => { for (const k of ['pid', 'tok', 'm']) ID[k] ? LS.setItem(k, ID[k]) : LS.removeItem(k); ID.host ? LS.setItem('host', '1') : LS.removeItem('host'); };
-const blankForm = () => ({ name: '', real: '', newbie: false, icon: 'gift', gift: '', desc: '', tl: ['', '', ''], tlLie: 0, na: NQ.map(() => ''), ma: '' });
+const blankForm = () => ({ name: '', real: '', newbie: Boolean(NB), icon: 'gift', gift: '', desc: '', tl: ['', '', ''], tlLie: 0, na: [], ma: '' });
 
 let seqReq = 0, seqDone = 0;
 let V = null, skew = 0, lastJson = '', D = null, toastT = 0;
@@ -67,7 +70,7 @@ const inGame = () => Boolean(ME() && IDS().includes(ME()));
 const cur = () => V.steps[V.step];
 const C = () => V.cur;
 const mine = (s) => String(s || '').replace(/\{[nf]\}의/, '나의');
-const gift = (id) => { const p = P(id); return [p.gift || '선물', p.desc || '', p.icon || 'gift']; };
+const gift = (id) => { const p = P(id); return [p.gift || '비밀 선물', p.desc || '', p.icon || 'gift']; };
 const SC = (id) => V.scores[id] || [0, 0, 0];
 const tot = (id) => SC(id).reduce((a, b) => a + b, 0);
 const pos = (id) => 1 + IDS().filter((x) => tot(x) > tot(id)).length;
@@ -246,6 +249,7 @@ function rankTab() {
 
 // ---------- 입장 ----------
 const OB_N = 5;
+const nqList = () => V.me?.nq || [];
 function formFromMe() {
   const m = V?.me, f = blankForm();
   if (!m) return f;
@@ -254,7 +258,7 @@ function formFromMe() {
 const igb = (list) => list.map(([k, n, s]) => `<button class="${U.f.icon === k ? 'sel' : ''}" data-a="gico" data-v="${k}" aria-pressed="${U.f.icon === k}"><svg viewBox="0 0 100 80" aria-hidden="true">${s}</svg><span>${n}</span></button>`).join('');
 function previewCard() {
   const f = U.f, c = CC[0];
-  return `<div class="gc stamp" style="background:${c[0]};color:${c[1]};--r:${ROT[0]}deg"><div class="who">${esc(f.name || '나')}의 선물${f.real ? ` · ${esc(f.real)}` : ''}</div>${iconSvg(f.icon)}<div><div class="gt">${esc(f.gift || '선물 이름')}</div><div class="gd">${esc(f.desc)}</div></div></div>`;
+  return `<div class="gc stamp" style="background:${c[0]};color:${c[1]};--r:${ROT[0]}deg"><div class="who">${esc(f.name || '나')}의 선물${f.real ? ` · ${esc(f.real)}` : ''}</div>${iconSvg(f.icon)}<div><div class="gt">${esc(f.gift || '비밀 선물')}</div><div class="gd">${esc(f.desc)}</div></div></div>`;
 }
 function onb() {
   U.f ??= formFromMe();
@@ -263,17 +267,17 @@ function onb() {
   if (b === 0) h = `<h1 style="font-size:30px">반가워요!<br>닉네임과 이름을 알려 주세요</h1><p class="sub">로그인은 없어요. 이 휴대폰이 나를 기억해요.</p>
   <label class="f" for="o-name">닉네임 <span class="sub">(화면에 크게 보여요)</span></label><input class="inp" id="o-name" data-b="f.name" value="${esc(m.name)}" placeholder="예: 산타클로스" maxlength="12" autocomplete="off">
   <label class="f" for="o-real">이름 <span class="sub">(누가 누군지 알 수 있게 닉네임 옆에 작게 보여요)</span></label><input class="inp" id="o-real" data-b="f.real" value="${esc(m.real)}" placeholder="예: 김산타" maxlength="10" autocomplete="off">
-  <label class="tog" for="o-nb"><span><b>이번 모임이 처음이에요</b><br><span class="sub">뉴비는 나에 대한 질문 7개에 답해요</span></span><input type="checkbox" id="o-nb" data-b="f.newbie" ${m.newbie ? 'checked' : ''}></label>`;
-  if (b === 1) h = `<h1 style="font-size:30px">어떤 선물을<br>가져왔나요?</h1><p class="sub">점수 순서대로 고르니까 매력을 어필해 주세요</p>
-  <label class="f" for="o-gift">선물 이름</label><input class="inp" id="o-gift" data-b="f.gift" value="${esc(m.gift)}" placeholder="예: 수제 쿠키 세트" maxlength="20">
-  <label class="f" for="o-desc">한 줄 어필</label><textarea class="inp" id="o-desc" data-b="f.desc" placeholder="예: 직접 구웠어요. 버터 듬뿍" maxlength="60">${esc(m.desc)}</textarea>
+  ${m.newbie ? '<div class="prz" style="text-align:left"><b>이번 모임이 처음이에요 🎉</b><br><span style="font-weight:400">친구들에게 나를 소개하는 퀴즈를 적어 볼게요</span></div>' : ''}`;
+  if (b === 1) h = `<h1 style="font-size:30px">어떤 선물을<br>가져왔나요?</h1><p class="sub">내가 가져온 선물을 밝히지 않아도 좋아요. 그래도 사람들이 고르도록 어필을 한 줄 적어 주세요</p>
+  <label class="f" for="o-gift">선물 이름 <span class="sub">(비밀이면 비워 두세요)</span></label><input class="inp" id="o-gift" data-b="f.gift" value="${esc(m.gift)}" placeholder="예: 수제 쿠키 세트" maxlength="20">
+  <label class="f" for="o-desc">한 줄 어필 <span class="sub">(필수)</span></label><textarea class="inp" id="o-desc" data-b="f.desc" placeholder="예: 직접 구웠어요. 버터 듬뿍" maxlength="60">${esc(m.desc)}</textarea>
   <label class="f">선물과 비슷한 아이콘</label><div class="ig">${igb(GI.filter((g) => !MYS.includes(g[0])))}</div><p class="igs">비밀로 하거나, 맞는 아이콘이 없다면</p><div class="ig">${igb(GI.filter((g) => MYS.includes(g[0])))}</div>
   <p class="sub" style="margin-top:18px">미리 보기</p><div class="prev">${previewCard()}</div>`;
   if (b === 2) h = `<h1 style="font-size:30px">올해의 나,<br>진실 둘 거짓말 하나</h1><p class="sub">올해 있었던 일 2개와 그럴듯한 거짓말 1개를 적고, 거짓말 왼쪽 동그라미를 눌러 주세요. 선물 소개 때 다 같이 맞혀 봐요. 점수는 없어요!</p>${[0, 1, 2].map((k) => `<div class="qb row" style="gap:10px"><input type="radio" name="tl" data-b="f.tlLie" value="${k}" ${m.tlLie === k ? 'checked' : ''} aria-label="${k + 1}번 문장이 거짓말"><input class="inp" style="margin:0" data-b="f.tl.${k}" value="${esc(m.tl[k])}" placeholder="${['예: 올해 처음 마라톤을 뛰었다', '예: 혼자 해외여행을 다녀왔다', '예: 복권에 당첨됐다'][k]}" maxlength="40" aria-label="문장 ${k + 1}"></div>`).join('')}<p class="note">동그라미를 누른 문장이 거짓말로 저장돼요</p>`;
   if (b === 3) h = m.newbie
-    ? `<h1 style="font-size:30px">나에 대한 질문 7개,<br>답만 적어 주세요</h1><p class="sub">질문은 운영진이 정했어요. 비슷한 오답 3개가 퀴즈 때 섞여 나와요. 어떤 보기가 나올지는 나도 몰라요!</p>${NQ.map((q, k) => `<label class="qb"><b>Q${k + 1}. ${esc(mine(q.q))}</b><input class="inp" data-b="f.na.${k}" value="${esc(m.na[k])}" placeholder="내 답 (짧게)" maxlength="20"></label>`).join('')}`
+    ? `<h1 style="font-size:30px">친구들에게 나를 소개하는<br>퀴즈를 적어 볼게요</h1><p class="sub">질문은 운영진이 정했어요. 비슷한 오답 3개가 퀴즈 때 섞여 나와요. 어떤 보기가 나올지는 나도 몰라요!</p>${nqList().map((q, k) => `<label class="qb"><b>Q${k + 1}. ${esc(mine(q))}</b><input class="inp" data-b="f.na.${k}" value="${esc(m.na[k] || '')}" placeholder="내 답 (짧게)" maxlength="20"></label>`).join('')}`
     : `<h1 style="font-size:30px">나에게 배정된<br>질문이에요</h1><p class="sub">멤버에게 질문이 하나씩 랜덤으로 배정돼요. 뉴비가 이 질문으로 나를 맞혀요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">랜덤 배정</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="20"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p>`;
-  if (b === 4) h = `<h1 style="font-size:30px">준비 끝!<br>입장할까요?</h1><div class="prev">${previewCard()}</div><div class="box"><div class="row" style="justify-content:space-between"><span class="sub">닉네임</span><b>${esc(m.name)}</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">이름</span><b>${esc(m.real)}</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">구분</span><b>${m.newbie ? '뉴비' : '멤버'}</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">올해의 나</span><b>${m.tl.filter((x) => x.trim()).length}/3</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">답한 질문</span><b>${m.newbie ? m.na.filter((x) => x.trim()).length + '/' + NQ.length : m.ma.trim() ? '1/1' : '0/1'}</b></div></div><p class="note">게임이 시작되기 전까지는 홈에서 내용을 고칠 수 있어요</p>`;
+  if (b === 4) h = `<h1 style="font-size:30px">준비 끝!<br>입장할까요?</h1><div class="prev">${previewCard()}</div><div class="box"><div class="row" style="justify-content:space-between"><span class="sub">닉네임</span><b>${esc(m.name)}</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">이름</span><b>${esc(m.real)}</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">구분</span><b>${m.newbie ? '뉴비' : '멤버'}</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">올해의 나</span><b>${m.tl.filter((x) => x.trim()).length}/3</b></div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="sub">답한 질문</span><b>${m.newbie ? m.na.filter((x) => x?.trim()).length + '/' + nqList().length : m.ma.trim() ? '1/1' : '0/1'}</b></div></div><p class="note">게임이 시작되기 전까지는 홈에서 내용을 고칠 수 있어요</p>`;
   const started = V.started && !U.edit;
   return `<div class="top"><button class="chip" data-a="obback" style="${b || U.edit ? '' : 'visibility:hidden'}">${b ? '이전' : '취소'}</button><span style="flex:1"></span>${U.edit ? '' : `<button class="chip" data-a="hostin">${ico('key')}마스터로 입장</button>`}</div><div class="prog">${Array.from({ length: OB_N }, (_, k) => `<i class="${k <= b ? 'on' : ''}"></i>`).join('')}</div>${started && b === 0 ? '<div class="prz">게임이 이미 시작됐어요. 지금 입장하면 구경만 할 수 있어요.</div>' : ''}${h}<p class="err" role="alert">${esc(U.err)}</p><button class="btn yel" data-a="${b < OB_N - 1 ? 'obnext' : 'enter'}" ${U.busy ? 'disabled' : ''}>${b < OB_N - 1 ? '다음' : U.edit ? '저장하기' : '입장하기'}</button>`;
 }
@@ -302,7 +306,7 @@ function sheet() {
   if (s.k === 'key') {
     if (isM()) {
       const ps = Object.values(V.players).sort((a, b) => a.name.localeCompare(b.name));
-      h = `<h2>마스터 권한이 켜져 있어요</h2><p class="sub">화면 아래 진행 바로 모두의 화면을 넘겨요.</p><button class="btn yel" style="margin-top:16px" data-a="quiz">퀴즈 검수 (받은 답·오답 보기 확인)</button>
+      h = `<h2>마스터 권한이 켜져 있어요</h2><p class="sub">화면 아래 진행 바로 모두의 화면을 넘겨요.</p><h3 style="margin-top:18px">초대 링크</h3><div class="qb"><b>모두에게 보낼 링크</b><div class="sub" style="word-break:break-all">${esc(location.origin)}/</div><button class="chip" style="margin-top:8px" data-a="copy" data-v="${esc(location.origin)}/">복사</button></div><div class="qb"><b>뉴비에게만 보낼 링크</b><div class="sub" style="word-break:break-all">${esc(location.origin)}/?new=${esc(V.nbCode || '')}</div><button class="chip" style="margin-top:8px" data-a="copy" data-v="${esc(location.origin)}/?new=${esc(V.nbCode || '')}">복사</button><p class="sub" style="margin:6px 0 0">이 링크로 들어온 사람만 뉴비 퀴즈를 적어요. 단톡방엔 올리지 마세요.</p></div><button class="btn yel" style="margin-top:16px" data-a="quiz">퀴즈 검수 (받은 답·오답 보기 확인)</button>
       <h3 style="margin-top:20px">입장한 사람 ${ps.length}명</h3><div class="list">${ps.map((p) => `<div class="rr" style="grid-template-columns:auto minmax(0,1fr) auto">${av(p.id, 32)}<div><b>${nmr(p.id)}</b> ${p.newbie ? '<span class="tag p">뉴비</span>' : ''}<div class="sub">${p.done ? (V.ids.includes(p.id) ? '참가 중' : '입장 완료') : '입장 작성 중'}</div></div>${V.started ? '' : `<button class="chip" data-a="kick" data-v="${p.id}">내보내기</button>`}</div>`).join('') || '<p class="sub">아직 없어요</p>'}</div>
       ${ID.host ? '<button class="btn ghost" style="margin-top:14px" data-a="hostout">진행자 모드 나가기</button>' : '<button class="btn ghost" style="margin-top:14px" data-a="unkey">마스터 권한 끄기</button>'}<button class="btn ghost" style="margin-top:8px" data-a="wipe">전체 초기화 (모든 기록 삭제)</button><button class="btn" style="margin-top:8px" data-a="close">닫기</button>`;
     } else if (!V.masterReady) {
@@ -361,9 +365,9 @@ function hangPos() {
 function validate(b, m) {
   if (b === 0 && !m.name.trim()) return '닉네임을 적어 주세요';
   if (b === 0 && !m.real.trim()) return '이름을 적어 주세요';
-  if (b === 1 && !m.gift.trim()) return '선물 이름을 적어 주세요';
+  if (b === 1 && !m.desc.trim()) return '어필을 한 줄 적어 주세요';
   if (b === 2 && m.tl.some((x) => !x.trim())) return '세 문장을 모두 적어 주세요';
-  if (b === 3 && (m.newbie ? m.na.some((x) => !x.trim()) : !m.ma.trim())) return m.newbie ? `${NQ.length}개 질문에 모두 답해 주세요` : '답을 적어 주세요';
+  if (b === 3 && (m.newbie ? nqList().some((_, k) => !m.na[k]?.trim()) : !m.ma.trim())) return m.newbie ? `${nqList().length}개 질문에 모두 답해 주세요` : '답을 적어 주세요';
   return '';
 }
 async function saveForm(extra = {}) {
@@ -374,7 +378,7 @@ async function saveForm(extra = {}) {
 async function saveForm2(extra) {
   const f = U.f;
   if (!ID.pid) {
-    const d = await act({ a: 'join', name: f.name, real: f.real, newbie: f.newbie });
+    const d = await act({ a: 'join', name: f.name, real: f.real, nb: NB || undefined });
     ID.pid = d.pid; ID.tok = d.tok; saveId();
   }
   await act({ a: 'profile', set: { ...f, ...extra } });
@@ -433,6 +437,7 @@ const ACT = {
   optsave(v) { const d = [0, 1, 2].map((j) => document.getElementById(`d-${v}-${j}`)?.value || ''); quiet(act({ a: 'opts', key: v, d }).then(() => toast('저장했어요'))); },
   optauto(v) { quiet(act({ a: 'opts', key: v, d: [] })); },
   gico(v) { U.f.icon = v; render(); },
+  copy(v) { navigator.clipboard?.writeText(v).then(() => toast('복사했어요'), () => toast('길게 눌러 직접 복사해 주세요')); },
   close() { U.sheet = null; U.err = ''; render(); },
   tv() { U.wide = !U.wide; U.wide ? LS.setItem('wide', '1') : LS.removeItem('wide'); U.sheet = null; render(); window.scrollTo(0, 0); },
   editme() { U.f = formFromMe(); U.edit = true; U.ob = 0; U.err = ''; render(); window.scrollTo(0, 0); },
