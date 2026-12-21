@@ -196,7 +196,7 @@ function stage(st) {
 
 // ---------- 탭 ----------
 const ico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const top = () => `<div class="top"><span class="room">${ID.host ? `진행자 · 참가자 ${IDS().length}명` : `2026 연말 파티 · ${IDS().length}명 입장`}</span><button class="chip${U.wide ? ' on' : ''}" data-a="tv" aria-pressed="${U.wide}">${ico('tv')}${U.wide ? '작게 보기' : '크게 보기'}</button><button class="chip${isM() ? ' on' : ''}" data-a="key" aria-label="마스터 권한">${ico('key')}</button></div>`;
+const top = () => `<div class="top"><span class="room">${ID.host ? `진행자 · 참가자 ${IDS().length}명` : `2026 연말 파티 · ${IDS().length}명 입장`}</span>${!ID.host && ME() && !V.started ? `<button class="chip" data-a="editme">${ico('pen')}수정</button>` : ''}<button class="chip${U.wide ? ' on' : ''}" data-a="tv" aria-pressed="${U.wide}">${ico('tv')}${U.wide ? '작게 보기' : '크게 보기'}</button><button class="chip${isM() ? ' on' : ''}" data-a="key" aria-label="마스터 권한">${ico('key')}</button></div>`;
 const tabs = () => `<nav class="tabs"><div>${[['home', '홈'], ['game', '게임'], ['rank', '순위']].map(([k, t]) => `<button class="${U.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${ico(k)}${t}</button>`).join('')}</div></nav>`;
 function nextLabel(st) {
   const nx = V.steps[V.step + 1];
@@ -215,7 +215,7 @@ function home() {
   return `<div class="cols"><div><section class="hero"><svg class="lights" viewBox="0 0 320 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6Q80 40 160 10T320 6" fill="none" stroke="#3a3a40" stroke-width="1.5"/>${[[16, 13, '#e5413a'], [48, 24, '#e8c15a'], [80, 29, '#5cc08a'], [112, 25, '#f6f1e7'], [144, 15, '#e5413a'], [176, 11, '#e8c15a'], [208, 19, '#5cc08a'], [240, 20, '#f6f1e7'], [272, 15, '#e5413a'], [304, 8, '#e8c15a']].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 6}" r="4.5" fill="${c}" color="${c}"/>`).join('')}</svg><small>Merry Christmas · 2026 연말 파티</small><h1>올해의 마지막 밤,<br>선물은 누가 먼저?</h1></section><div class="fan">${IDS().map((id, i) => gcard(id, i)).join('') || '<p class="sub">아직 입장한 사람이 없어요</p>'}</div>
   <button class="box row" data-a="tab" data-v="game"><span class="tag b">진행 중</span><div style="flex:1"><b>${esc(st.t)}</b><div class="sub">${RL[st.r]}</div></div><b aria-hidden="true">→</b></button>
   <button class="btn ghost" style="margin-top:10px" data-a="flow">전체 진행 설명 보기</button>
-  ${ME() && !V.started ? '<button class="btn ghost" style="margin-top:8px" data-a="editme">내 입장 정보 고치기</button>' : ''}
+  ${ME() && !V.started ? '<button class="btn ghost" style="margin-top:8px" data-a="editme">내 정보 수정하기</button><p class="note">게임 시작 전까지 선물, 올해의 나, 질문 답을 고칠 수 있어요</p>' : ''}
   ${ME() && V.started && !inGame() ? '<p class="note">게임이 이미 시작돼서 이번엔 구경만 할 수 있어요</p>' : ''}
   </div><div><section class="box"><div class="row"><h3 style="flex:1">우리의 트리</h3><span class="sub">오너먼트 ${V.orn.length}/${Object.keys(V.players).length}</span></div>${treeSvg()}${ME() ? `<button class="btn yel" style="margin-top:12px" data-a="${mo ? 'ornv' : 'orn'}" data-v="${mo ? mo.t : ''}">${mo ? '내 오너먼트 보기' : '내 오너먼트 달기'}</button>` : ''}<p class="note">${mo ? '점선 동그라미가 내 오너먼트예요. 끌어서 원하는 자리로 옮겨 보세요.' : '오너먼트를 누르면 주인이 보여요. 소망은 마지막에 함께 공개돼요.'}</p></section>
   </div></div>`;

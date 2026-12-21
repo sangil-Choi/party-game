@@ -12,7 +12,7 @@ button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit}
 .sp{position:absolute;left:var(--l);top:var(--t);width:var(--s);height:var(--s);background:#fff3c4;clip-path:polygon(50% 0,58% 42%,100% 50%,58% 58%,50% 100%,42% 58%,0 50%,42% 42%);filter:drop-shadow(0 0 4px #ffe9a3);animation:twk var(--d) ease-in-out var(--dl) infinite;opacity:0}
 @keyframes twk{0%,100%{opacity:0;transform:scale(.2) rotate(0)}50%{opacity:1;transform:scale(1) rotate(45deg)}}
 .top{display:flex;align-items:center;gap:8px;padding:12px 0 8px;position:sticky;top:0;background:var(--bg);z-index:5}
-.top .room{font-weight:700;font-size:14px;color:var(--sub);flex:1}
+.top .room{font-weight:700;font-size:14px;color:var(--sub);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 12px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:600;flex:none}
 .chip svg{width:18px;height:18px}
 .chip.on{background:var(--yel);color:#121216;border-color:var(--yel)}
