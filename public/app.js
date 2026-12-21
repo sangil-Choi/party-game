@@ -260,7 +260,7 @@ function onb() {
   if (b === 0) h = `<h1 style="font-size:30px">파티에 오신 것을<br>환영해요! 🎄</h1><p class="sub" style="margin-bottom:0">먼저 닉네임과 이름을 알려 주세요.</p><p class="sub">로그인은 없어요. 이 휴대폰이 나를 기억해요.</p>
   <label class="f" for="o-name">닉네임 <span class="sub">(화면에 크게 보여요)</span></label><input class="inp" id="o-name" data-b="f.name" value="${esc(m.name)}" placeholder="예: 산타클로스" maxlength="12" autocomplete="off">
   <label class="f" for="o-real">이름 <span class="sub">(누가 누군지 알 수 있게 닉네임 옆에 작게 보여요)</span></label><input class="inp" id="o-real" data-b="f.real" value="${esc(m.real)}" placeholder="예: 김산타" maxlength="10" autocomplete="off">
-  ${m.newbie ? '<div class="prz" style="text-align:left"><b>이번 모임이 처음이에요 🎉</b><br><span style="font-weight:400">친구들에게 나를 소개하는 퀴즈를 적어 볼게요</span></div>' : ''}`;
+  ${m.newbie ? '<p class="sub" style="margin-top:16px">처음이시죠? 친구들에게 나를 소개하는 퀴즈도 적어 볼게요</p>' : ''}`;
   if (b === 1) h = `<h1 style="font-size:30px">어떤 선물을<br>가져왔나요?</h1><p class="sub">내가 가져온 선물을 밝히지 않아도 좋아요. 그래도 사람들이 고르도록 어필을 한 줄 적어 주세요</p>
   <label class="f" for="o-gift">선물 이름 <span class="sub">(비밀이면 비워 두세요)</span></label><input class="inp" id="o-gift" data-b="f.gift" value="${esc(m.gift)}" placeholder="예: 수제 쿠키 세트" maxlength="20">
   <label class="f" for="o-desc">한 줄 어필 <span class="sub">(필수)</span></label><textarea class="inp" id="o-desc" data-b="f.desc" placeholder="예: 직접 구웠어요. 버터 듬뿍" maxlength="60">${esc(m.desc)}</textarea>
