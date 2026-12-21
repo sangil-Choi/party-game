@@ -53,15 +53,16 @@ for (let idx = 0; idx < S.length; idx++) {
     }
   }
   if (st.k === 'qa') {
-    const Q = quizQ(g, 'q', st.i);
-    assert.equal(Q.opts.length, 4); assert.equal(Q.opts[Q.a], '답' + st.i);
-    if (st.i === 0) assert.deepEqual(Q.d, ['ISTJ', 'ESTP', 'ENTJ']);
+    const Q = quizQ(g, st.src, st.i);
+    assert.equal(Q.opts.length, 4); assert.ok(Q.from);
+    if (st.src === 'q') { assert.equal(Q.from, nbId); assert.equal(Q.opts[Q.a], '답' + st.i); }
+    if (st.src === 'q' && st.i === 0) assert.deepEqual(Q.d, ['ISTJ', 'ESTP', 'ENTJ']);
+    assert.equal(view(g, { pid: people[0].pid }).cur.from, Q.from, '문제 주인공이 화면에 전달됨');
     for (const [k, p] of people.entries()) {
-      if (p.nb) await assert.rejects(as(p, 0), /내 문제/);
-      else await as(p, k < 4 ? Q.a : (Q.a + 1) % 4);
+      if (p.pid === Q.from) await assert.rejects(as(p, 0), /내 문제/);
+      else await as(p, k < 4 || p.nb ? Q.a : (Q.a + 1) % 4);
     }
   }
-  if (st.k === 'na') { const Q = quizQ(g, 'n', st.i); await as(people[7], Q.a); await assert.rejects(as(people[0], 0), /뉴비만/); }
   if (st.k === 'mv') {
     const maf = g.room.maf[st.i]; assert.equal(maf.length, 2);
     const v0 = view(g, { pid: maf[0] }), other = people.find((p) => !maf.includes(p.pid));
@@ -89,8 +90,8 @@ g = await load();
 const v = view(g, { pid: people[0].pid, master: true });
 assert.equal(v.cur && v.steps[v.step].k, 'tree');
 const sc = v.scores;
-// R1: 멤버 0~3은 7문제 다 맞혀 7점, 뉴비는 7문제 x 2점 = 14점
-assert.deepEqual(people.slice(0, 4).map((p) => sc[p.pid][0]), [7, 7, 7, 7]);
+// R1: 멤버 0~3은 뉴비 문제 7개 + 내 문제를 뺀 멤버 문제 6개 = 13점, 뉴비는 멤버 문제 7개 x 2점 = 14점
+assert.deepEqual(people.slice(0, 4).map((p) => sc[p.pid][0]), [13, 13, 13, 13]);
 assert.equal(sc[nbId][0], 14);
 // R2: 판마다 마피아 maf[0]은 7표(들킴, 0점), maf[1]은 0표 → +2점
 const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);

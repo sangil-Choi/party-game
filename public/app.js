@@ -83,6 +83,7 @@ function rnd(key) {
 }
 
 const av = (id, s = 36) => `<span class="av" style="background:${AVC[Math.max(0, Object.keys(V.players).indexOf(id)) % AVC.length]};width:${s}px;height:${s}px;font-size:${Math.round(s * 0.42)}px">${esc((nm(id) || '?')[0])}</span>`;
+const who = (w) => (w ? `<div class="row" style="margin-top:8px">${av(w, 28)}<span class="sub">${w === ME() ? '나에 대한 문제 · 구경만 해요' : `${esc(nm(w))}에 대한 문제${w === V.newbie ? ' · 뉴비' : ''}`}</span></div>` : '');
 function gcard(id, i, extra = '') {
   const [t, d, ic] = gift(id), c = CC[i % CC.length];
   return `<div class="gc${c[2] ? ' stamp' : ''}" style="background:${c[0]};color:${c[1]};--r:${ROT[i % 8]}deg"><div class="who">${esc(nm(id))}의 선물${rn(id) ? ` · ${esc(rn(id))}` : ''}</div>${iconSvg(ic)}<div><div class="gt">${esc(t)}</div><div class="gd">${esc(d)}</div></div>${extra}</div>`;
@@ -141,22 +142,14 @@ function stage(st) {
       ${isM() ? `<button class="btn yel" style="margin-top:12px" data-a="${open ? 'tlnext' : 'tlopen'}">${open ? '다음 사람' : '거짓말 공개'}</button>` : ''}</div>`;
     }
     case 'rules':
-      return `${hd}<h2>게임 규칙</h2><div class="box steps">${[['#d83a34', '1', '퀴즈', '뉴비 맞히기와 뉴비의 도전. 5초 안에 답해요'], ['#1f8a55', '2', '단어 마피아 3판', '두 명만 다른 단어를 받아요. 본인도 몰라요'], ['#a8771c', '3', '밸런스 게임', '주인공이 뭘 골랐을지 맞혀요']].map(([cl, k, t, d]) => `<div><b class="n" style="background:${cl}">${k}</b><div><b>${t}</b><p class="sub" style="margin:2px 0 0">${d}</p></div></div>`).join('')}</div><div class="prz">총점이 높은 순서대로 선물을 골라요.<br>꼴찌는 1등에게 스타벅스 기프티콘 1만 원!</div><p class="note">라운드가 끝날 때마다 총점을 공개해요</p>`;
+      return `${hd}<h2>게임 규칙</h2><div class="box steps">${[['#d83a34', '1', '퀴즈', '뉴비와 멤버에 대한 퀴즈를 다 같이 맞혀요. 5초 안에, 내 문제는 구경만! 뉴비는 맞히면 2점'], ['#1f8a55', '2', '단어 마피아 3판', '두 명만 다른 단어를 받아요. 본인도 몰라요'], ['#a8771c', '3', '밸런스 게임', '주인공이 뭘 골랐을지 맞혀요']].map(([cl, k, t, d]) => `<div><b class="n" style="background:${cl}">${k}</b><div><b>${t}</b><p class="sub" style="margin:2px 0 0">${d}</p></div></div>`).join('')}</div><div class="prz">총점이 높은 순서대로 선물을 골라요.<br>꼴찌는 1등에게 스타벅스 기프티콘 1만 원!</div><p class="note">라운드가 끝날 때마다 총점을 공개해요</p>`;
     case 'qa': {
-      const nbme = me === V.newbie, can = play && !nbme;
-      return `${hd}<h2>Q${st.i + 1}. ${esc(c.q)}</h2><div class="timer"><i data-tbar></i></div><div class="row" style="justify-content:space-between"><span class="sub">응답 ${c.answered}/${c.total}</span><b data-tnum></b></div>${opts(c.opts, c.my, locked(), can)}${nbme ? '<p class="note">내 문제예요. 다들 나를 얼마나 알까요?</p>' : !can ? '' : c.my != null ? '<p class="note">선택 완료. 마감까지 바꿀 수 있어요</p>' : locked() ? '<p class="note">시간이 끝났어요</p>' : ''}`;
+      const w = c.from, mine_ = me === w, can = play && !mine_;
+      return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="timer"><i data-tbar></i></div><div class="row" style="justify-content:space-between"><span class="sub">응답 ${c.answered}/${c.total}</span><b data-tnum></b></div>${opts(c.opts, c.my, locked(), can)}${mine_ ? '<p class="note">내 문제예요. 다들 나를 얼마나 알까요?</p>' : !can ? '' : c.my != null ? '<p class="note">선택 완료. 마감까지 바꿀 수 있어요</p>' : locked() ? '<p class="note">시간이 끝났어요</p>' : ''}`;
     }
     case 'qr': {
-      const nbme = me === V.newbie;
-      return `${hd}<h2>Q${st.i + 1}. ${esc(c.q)}</h2><div class="opts">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${OPC[j]}"><span class="ct">${c.counts[j]}명</span>${esc(x)}</div>`).join('')}</div>${play && !nbme ? `<div class="prz" style="text-align:center">${c.my === c.a ? '정답! +1점' : c.my != null ? '아쉬워요. 다음 문제에서 만회해요' : '시간 안에 못 골랐어요'}</div>` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
-    }
-    case 'na': {
-      const nbme = me === V.newbie, f = c.from;
-      return `${hd}<div class="row" style="margin-top:8px">${av(f, 28)}<span class="sub">${f === me ? '나에게 배정된 질문' : `${esc(nm(f))}에게 배정된 질문`} · 뉴비만 답해요</span></div><h2>${esc(c.q)}</h2><div class="timer"><i data-tbar></i></div><div class="row" style="justify-content:space-between"><span class="sub">${esc(nm(V.newbie))}의 차례</span><b data-tnum></b></div>${opts(c.opts, c.my, locked(), nbme)}${nbme ? '' : '<p class="note">뉴비가 고민하는 중이에요. 힌트 금지!</p>'}`;
-    }
-    case 'nr': {
-      const ok = c.nbv === c.a, nb = V.newbie;
-      return `${hd}<h2>${esc(c.q)}</h2><div class="opts">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${OPC[j]}">${c.nbv === j ? `<span class="ct">${esc(nm(nb))}의 답</span>` : ''}${esc(x)}</div>`).join('')}</div><div class="prz" style="text-align:center">${ok ? `정답! ${esc(nm(nb))} +2점` : `아쉬워요. 정답은 ${esc(c.opts[c.a])}`}</div>`;
+      const w = c.from, pt = (id) => (id === V.newbie ? 2 : 1);
+      return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="opts">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${OPC[j]}"><span class="ct">${c.counts[j]}명</span>${esc(x)}</div>`).join('')}</div>${play && me !== w ? `<div class="prz" style="text-align:center">${c.my === c.a ? `정답! +${pt(me)}점` : c.my != null ? '아쉬워요. 다음 문제에서 만회해요' : '시간 안에 못 골랐어요'}</div>` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +${pt(id)}점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
     }
     case 'score':
       return `${hd}<h2>${st.r === 3 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
@@ -209,7 +202,7 @@ function nextLabel(st) {
   const nx = V.steps[V.step + 1];
   if (!nx) return '끝';
   if (st.k === 'ready') return '게임 시작';
-  return ({ intro: '선물 소개', rules: '규칙 안내', ready: '다음 라운드 준비', qa: '다음 문제', qr: '정답 공개', na: st.k === 'nr' ? '다음 문제' : '뉴비의 도전', nr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mt: '설명 시작', mv: '지목 시작', mr: '결과 공개', ba: st.k === 'br' ? '다음 문제' : '게임 시작', br: '정답 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
+  return ({ intro: '선물 소개', rules: '규칙 안내', ready: '다음 라운드 준비', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mt: '설명 시작', mv: '지목 시작', mr: '결과 공개', ba: st.k === 'br' ? '다음 문제' : '게임 시작', br: '정답 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
 }
 function mbar() {
   const st = cur();
@@ -276,7 +269,7 @@ function onb() {
   if (b === 2) h = `<h1 style="font-size:30px">올해의 나,<br>진실 둘 거짓말 하나</h1><p class="sub">올해 있었던 진짜 일 2개와 그럴듯한 거짓말 1개를 적어 주세요. 게임 때는 순서가 섞여서 나와요. 점수는 없는 몸풀기예요!</p>${[['진실 1', '예: 올해 처음 마라톤을 뛰었다'], ['진실 2', '예: 혼자 해외여행을 다녀왔다'], ['거짓말', '예: 길에서 연예인한테 사인을 받았다']].map(([t, ph], k) => `<label class="f" for="o-tl${k}">${k === 2 ? '🤥 ' : '✅ '}${t}</label><input class="inp" id="o-tl${k}" data-b="f.tl.${k}" value="${esc(m.tl[k])}" placeholder="${ph}" maxlength="40">`).join('')}`;
   if (b === 3) h = m.newbie
     ? `<h1 style="font-size:30px">친구들에게 나를 소개하는<br>퀴즈를 적어 볼게요</h1><p class="sub">정답만 적어 주세요. 다른 사람들이 맞힐 거예요!</p>${nqList().map((q, k) => `<label class="qb"><b>Q${k + 1}. ${esc(mine(q))}</b><input class="inp" data-b="f.na.${k}" value="${esc(m.na[k] || '')}" placeholder="내 답 (짧게)" maxlength="40"></label>`).join('')}`
-    : `<h1 style="font-size:30px">나에게 배정된<br>질문이에요</h1><p class="sub">멤버에게 질문이 하나씩 랜덤으로 배정돼요. 뉴비가 이 질문으로 나를 맞혀요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">랜덤 배정</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="40"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p>`;
+    : `<h1 style="font-size:30px">나에게 배정된<br>질문이에요</h1><p class="sub">멤버에게 질문이 하나씩 랜덤으로 배정돼요. 퀴즈 때 다른 사람들이 이 질문으로 나를 맞혀요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">랜덤 배정</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="40"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p>`;
   if (b === 4) { const row = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px;margin-top:8px;align-items:flex-start"><span class="sub" style="flex:none">${k}</span><b style="text-align:right">${esc(v)}</b></div>`;
     h = `<h1 style="font-size:30px">마지막으로<br>확인해 주세요</h1><p class="sub">고칠 게 있으면 "이전"을 눌러 주세요</p>
     <h3 style="margin-top:20px">내가 준비한 선물</h3><div class="prev">${previewCard()}</div>
@@ -340,7 +333,7 @@ function render() {
 function tick() {
   if (!V || !inApp()) return;
   const st = cur();
-  if (!(st.k === 'qa' || st.k === 'na')) return;
+  if (st.k !== 'qa') return;
   const rem = Math.max(0, (C().tEnd || 0) - now());
   document.querySelectorAll('[data-tbar]').forEach((e) => { e.style.width = (rem / TIMER_MS) * 100 + '%'; });
   document.querySelectorAll('[data-tnum]').forEach((e) => { e.textContent = rem ? Math.ceil(rem / 1000) + '초' : '마감'; });
