@@ -64,6 +64,8 @@ const nm = (id) => P(id).name;
 const rn = (id) => P(id).real;
 const nmr = (id) => `${esc(nm(id))}${rn(id) ? ` <span class="rn">${esc(rn(id))}</span>` : ''}`;
 const isM = () => Boolean(V?.master);
+// 크게 보기는 마스터만. 마스터가 아니면 예전에 켜 둔 기기도 보통 화면으로 보여요
+const wide = () => U.wide && isM();
 const inGame = () => Boolean(ME() && IDS().includes(ME()));
 const cur = () => V.steps[V.step];
 const C = () => V.cur;
@@ -178,7 +180,7 @@ function stage(st) {
 
 // ---------- 탭 ----------
 const ico = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
-const top = () => `<div class="top"><span class="room">${ID.host ? `진행자 · 참가자 ${IDS().length}명` : `2026 연말 파티 · ${IDS().length}명 입장`}</span>${!ID.host && ME() && !V.started ? `<button class="chip" data-a="editme">${ico('pen')}수정</button>` : ''}${bgmBtn()}<button class="chip${U.wide ? ' on' : ''}" data-a="tv" aria-pressed="${U.wide}">${ico('tv')}${U.wide ? '작게 보기' : '크게 보기'}</button><button class="chip${isM() ? ' on' : ''}" data-a="key" aria-label="마스터 권한">${ico('key')}</button></div>`;
+const top = () => `<div class="top"><span class="room">${ID.host ? `진행자 · 참가자 ${IDS().length}명` : `2026 연말 파티 · ${IDS().length}명 입장`}</span>${!ID.host && ME() && !V.started ? `<button class="chip" data-a="editme">${ico('pen')}수정</button>` : ''}${bgmBtn()}${isM() ? `<button class="chip${U.wide ? ' on' : ''}" data-a="tv" aria-pressed="${U.wide}">${ico('tv')}${U.wide ? '작게 보기' : '크게 보기'}</button>` : ''}<button class="chip${isM() ? ' on' : ''}" data-a="key" aria-label="마스터 권한">${ico('key')}</button></div>`;
 const tabs = () => `<nav class="tabs"><div>${[['home', '홈'], ['game', '게임'], ['rank', '순위']].map(([k, t]) => `<button class="${U.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${ico(k)}${t}</button>`).join('')}</div></nav>`;
 function nextLabel(st) {
   const nx = V.steps[V.step + 1];
@@ -318,8 +320,8 @@ function render() {
   // 초대장은 한 번만 그려요. 다시 그리면 열리는 움직임이 처음으로 돌아가요.
   if (!invited()) { if (!app.querySelector('.inv')) app.innerHTML = invite(); }
   else if (!inApp()) app.innerHTML = onb();
-  else app.innerHTML = top() + (U.wide ? tabs() : '') + (U.tab === 'home' ? home() : U.tab === 'game' ? gameTab() : rankTab()) + (U.wide ? '' : tabs()) + mbar();
-  document.body.classList.toggle('wide', U.wide && inApp());
+  else app.innerHTML = top() + (wide() ? tabs() : '') + (U.tab === 'home' ? home() : U.tab === 'game' ? gameTab() : rankTab()) + (wide() ? '' : tabs()) + mbar();
+  document.body.classList.toggle('wide', wide() && inApp());
   sheetEl.innerHTML = U.sheet ? sheet() : '';
   bgm();
   tick();
