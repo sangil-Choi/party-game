@@ -93,9 +93,10 @@ function deck(name, ids, idx, ctrl) {
   return `<div class="deck" data-deck="${name}" data-ctrl="${ctrl}">${[2, 1, 0].map((k) => { const id = ids[(idx + k) % n]; return `<div class="dc" data-k="${k}" style="transform:translateY(${k * 14}px) scale(${1 - k * 0.06}) rotate(${[0, -5, 5][k]}deg);z-index:${3 - k}">${gcard(id, Object.keys(V.players).indexOf(id))}</div>`; }).join('')}</div>
   <div class="row" style="justify-content:center;gap:14px">${ctrl ? `<button class="chip" data-a="dk" data-v="${name}:-1" aria-label="이전 선물">‹</button>` : ''}<span class="sub">${idx + 1} / ${n} · ${esc(nm(ids[idx]))}의 선물</span>${ctrl ? `<button class="chip" data-a="dk" data-v="${name}:1" aria-label="다음 선물">›</button>` : ''}</div>${ctrl ? '<p class="note">카드를 손가락으로 밀어서 넘겨 보세요</p>' : ''}`;
 }
-function treeSvg() {
+// bare: 오너먼트 없이 그림만(초대장 표지)
+function treeSvg(bare) {
   const me = ME();
-  return `<div class="tree"><svg viewBox="0 0 300 380" role="img" aria-label="오너먼트 ${V.orn.length}개가 달린 크리스마스 트리">${ODEFS}
+  return `<div class="tree"><svg viewBox="0 0 300 380" role="img" aria-label="${bare ? '크리스마스 트리' : `오너먼트 ${V.orn.length}개가 달린 크리스마스 트리`}">${ODEFS}
   ${SNOW.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="#fff" opacity=".7"/>`).join('')}
   <ellipse cx="150" cy="356" rx="146" ry="18" fill="#e9eef5" opacity=".92"/>
   <rect x="138" y="312" width="24" height="40" rx="3" fill="#6b3f22"/>
@@ -103,7 +104,7 @@ function treeSvg() {
   ${TI.slice().reverse().map(([a, b, l, r]) => `<path d="M150 ${a}L${l} ${b}Q150 ${b + 18} ${r} ${b}Z" fill="url(#tg)"/><path d="M150 ${a}L${r} ${b}Q${(150 + r) / 2} ${b + 12} 150 ${b + 9}Z" fill="#000" opacity=".14"/><path d="M${l} ${b}Q150 ${b + 18} ${r} ${b}" stroke="#eef4f8" stroke-width="3.5" fill="none" stroke-linecap="round" opacity=".8"/>`).join('')}
   ${GAR.map((g) => `<path d="M${g[0]} ${g[1]}Q${g[2]} ${g[3]} ${g[4]} ${g[5]}" stroke="#e8c15a" stroke-width="3" stroke-dasharray=".1 6" stroke-linecap="round" fill="none"/>`).join('')}
   <g class="tls" filter="url(#gl)">${LIGHTS.map(([x, y, c]) => `<circle cx="${x.toFixed(1)}" cy="${(y + 3).toFixed(1)}" r="2.8" fill="${c}"/>`).join('')}</g>
-  ${V.orn.map((o) => { const m = o.id === me; return `<g class="o${m ? ' mine' : ''}" transform="translate(${o.x} ${o.y})" ${m ? 'tabindex="0"' : `data-a="ornv" data-v="${o.t}"`} role="button" aria-label="${esc(nm(o.id))}의 ${ONM[o.t]}${m ? ', 끌어서 옮길 수 있어요' : ''}"><circle r="18" fill="transparent"/>${m ? '<circle r="17" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".85"/>' : ''}${ORN[o.t]()}</g>`; }).join('')}
+  ${(bare ? [] : V.orn).map((o) => { const m = o.id === me; return `<g class="o${m ? ' mine' : ''}" transform="translate(${o.x} ${o.y})" ${m ? 'tabindex="0"' : `data-a="ornv" data-v="${o.t}"`} role="button" aria-label="${esc(nm(o.id))}의 ${ONM[o.t]}${m ? ', 끌어서 옮길 수 있어요' : ''}"><circle r="18" fill="transparent"/>${m ? '<circle r="17" fill="none" stroke="#fff" stroke-width="1.2" stroke-dasharray="3 3" opacity=".85"/>' : ''}${ORN[o.t]()}</g>`; }).join('')}
   ${SPK.map(([x, y, d]) => `<g transform="translate(${x} ${y})"><path class="twk" style="animation-delay:${d}s" d="M0-7L1.4-1.4 7 0 1.4 1.4 0 7-1.4 1.4-7 0-1.4-1.4Z" fill="#fff8dc"/></g>`).join('')}
   <g transform="translate(150 38)"><circle r="32" fill="url(#sg)" class="glow"/><polygon points="${star5(17, 7)}" fill="url(#oG)" stroke="#fff6cf" stroke-width="1" filter="url(#gl)"/></g>
   </svg></div>`;
@@ -196,9 +197,10 @@ function mbar() {
   const can = V.step < V.steps.length - 1 && !C().guessing && (st.k !== 'ready' || (IDS().length && (C().ready || []).length === IDS().length));
   return `<div class="mbar"><div><button data-a="prev" ${V.step ? '' : 'disabled'}>이전</button><div class="t"><span style="opacity:.6">마스터 · ${V.step + 1}/${V.steps.length}</span><b>${esc(st.t)}</b></div><button class="go" data-a="next" ${can ? '' : 'disabled'}>${nextLabel(st)}</button></div></div>`;
 }
+const lights = () => `<svg class="lights" viewBox="0 0 320 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6Q80 40 160 10T320 6" fill="none" stroke="#3a3a40" stroke-width="1.5"/>${[[16, 13, '#e5413a'], [48, 24, '#e8c15a'], [80, 29, '#5cc08a'], [112, 25, '#f6f1e7'], [144, 15, '#e5413a'], [176, 11, '#e8c15a'], [208, 19, '#5cc08a'], [240, 20, '#f6f1e7'], [272, 15, '#e5413a'], [304, 8, '#e8c15a']].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 6}" r="4.5" fill="${c}" color="${c}"/>`).join('')}</svg>`;
 function home() {
   const st = cur(), mo = V.orn.find((o) => o.id === ME());
-  return `<div class="cols"><div><section class="hero"><svg class="lights" viewBox="0 0 320 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6Q80 40 160 10T320 6" fill="none" stroke="#3a3a40" stroke-width="1.5"/>${[[16, 13, '#e5413a'], [48, 24, '#e8c15a'], [80, 29, '#5cc08a'], [112, 25, '#f6f1e7'], [144, 15, '#e5413a'], [176, 11, '#e8c15a'], [208, 19, '#5cc08a'], [240, 20, '#f6f1e7'], [272, 15, '#e5413a'], [304, 8, '#e8c15a']].map(([x, y, c]) => `<circle cx="${x}" cy="${y + 6}" r="4.5" fill="${c}" color="${c}"/>`).join('')}</svg><small>Merry Christmas · 2026 연말 파티</small><h1>올해의 마지막 밤,<br>선물은 누가 먼저?</h1></section><div class="fan">${IDS().map((id, i) => gcard(id, i)).join('') || '<p class="sub">아직 입장한 사람이 없어요</p>'}</div>
+  return `<div class="cols"><div><section class="hero">${lights()}<small>Merry Christmas · 2026 연말 파티</small><h1>올해의 마지막 밤,<br>선물은 누가 먼저?</h1></section><div class="fan">${IDS().map((id, i) => gcard(id, i)).join('') || '<p class="sub">아직 입장한 사람이 없어요</p>'}</div>
   <button class="box row" data-a="tab" data-v="game"><span class="tag b">진행 중</span><div style="flex:1"><b>${esc(st.t)}</b><div class="sub">${RL[st.r]}</div></div><b aria-hidden="true">→</b></button>
   <button class="btn ghost" style="margin-top:10px" data-a="flow">전체 진행 설명 보기</button>
   ${ME() && !V.started ? '<button class="btn ghost" style="margin-top:8px" data-a="editme">내 정보 수정하기</button><p class="note">게임 시작 전까지 선물, 올해의 나, 질문 답을 고칠 수 있어요</p>' : ''}
@@ -308,10 +310,12 @@ function sheet() {
 const inApp = () => ID.host || (V.me?.done && !U.edit);
 // 맨 처음 화면: 초대장. 아직 입장을 시작하지 않은 사람에게만 보여요(게임 중 새로고침하면 안 나와요).
 const invited = () => ID.pid || ID.host || U.opened;
-const invite = () => `<button class="inv" data-a="invite" aria-label="크리스마스 홈파티 초대장 열기">
-  <span class="inv-h"><small>Merry Christmas</small><b>크리스마스<br>홈파티</b></span>
-  <span class="env"><i class="e-back"></i><span class="e-card"><small>INVITATION</small><b>크리스마스 홈파티에<br>초대합니다</b><span>즐겁게 게임하고, 선물도 교환해요</span></span><i class="e-front"></i><i class="e-flap"></i><i class="e-seal"><svg viewBox="-20 -20 40 40" aria-hidden="true"><polygon points="${star5(13, 5.5)}" fill="#fff6cf"/></svg></i></span>
-  <span class="inv-t">초대장을 눌러 열어 보세요</span></button>`;
+const invite = () => `<div class="inv">${lights()}<div class="hero"><small>Merry Christmas</small><h1>크리스마스 홈파티에<br>초대합니다</h1></div>
+  <button class="icard" data-a="invite" aria-label="초대장 열기"><span class="in">
+    <span class="gc stamp f">${treeSvg(true)}<span class="gt">초대장</span></span>
+    <span class="gc stamp bk"><span class="who">크리스마스 홈파티</span>${iconSvg('gift')}<span><span class="gt">12월 26일 (토)</span><span class="gd">연신내</span></span></span>
+  </span></button>
+  <button class="btn yel" data-a="invite">초대장 열기</button></div>`;
 function render() {
   if (!V) return;
   // 초대장은 한 번만 그려요. 다시 그리면 열리는 움직임이 처음으로 돌아가요.
@@ -399,11 +403,13 @@ const ACT = {
   bgmon() { bgmOff = false; bgm(true); render(); },
   bgmoff() { bgmOff = true; bgmOn = false; bgmEl.querySelector('iframe')?.remove(); render(); },
   noop() {},
-  invite(v, b) {
-    if (b.classList.contains('open')) return;
-    b.classList.add('open');
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setTimeout(() => { U.opened = true; render(); window.scrollTo(0, 0); }, calm ? 1200 : 2900);
+  // 첫 번째로 누르면 카드가 뒤집히고, 잠시 뒤(또는 한 번 더 누르면) 입장 화면으로
+  invite() {
+    const el = app.querySelector('.inv'), t = Date.now();
+    const go = () => { clearTimeout(U.invT); U.opened = true; render(); window.scrollTo(0, 0); };
+    if (!el) return;
+    if (el.classList.contains('open')) { if (t - U.invAt > 900) go(); return; }
+    el.classList.add('open'); U.invAt = t; U.invT = setTimeout(go, 3600);
   },
   tab(v) { U.tab = v; render(); window.scrollTo(0, 0); },
   next() { step(V.step + 1); },
