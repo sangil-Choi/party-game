@@ -36,6 +36,7 @@
 
 ```bash
 npm run dev     # http://127.0.0.1:4173 , 마스터 비밀번호 0000, 메모리 저장
+npm run demo    # http://localhost:47600 , 가상 7명이 Round 3까지 온 상태로 눌러 보기(메모리 저장, 운영과 분리)
 npm test        # 7명이 끝까지 게임하는 서버 규칙 점검
 ```
 

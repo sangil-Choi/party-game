@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node server.mjs",
     "start": "node server.mjs",
+    "demo": "node demo.mjs",
     "test": "node test/smoke.mjs"
   }
 }
