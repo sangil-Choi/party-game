@@ -402,7 +402,7 @@ async function saveForm2(extra) {
     const d = await act({ a: 'join', name: f.name, real: f.real });
     ID.pid = d.pid; ID.tok = d.tok; saveId();
   }
-  await act({ a: 'profile', set: { ...f, ...extra } });
+  await act({ a: 'profile', set: { ...f, bo: V.me?.bqOpts?.[f.ba], ...extra } });
 }
 const step = (to, force) => quiet(act({ a: 'go', to, force }).then(() => { U.tab = 'game'; window.scrollTo(0, 0); render(); }));
 // 마스터 권한을 켠 참가자는 제시어를 알 수 있으니 마피아 후보에서 자동으로 뺌(열쇠 화면에서 되돌릴 수 있음)

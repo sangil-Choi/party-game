@@ -1,7 +1,7 @@
 // 서버 규칙 점검: 메모리 저장소로 7명이 입장해서 마지막 트리 공개까지 진행합니다.
 import assert from 'node:assert/strict';
-import { act, load, view, steps, quizQ, caught } from '../lib/game.js';
-import { MQ, MW } from '../lib/content.js';
+import { act, load, parse, view, steps, quizQ, caught } from '../lib/game.js';
+import { MQ, BQ, MW } from '../lib/content.js';
 
 const M = { master: true }, U = { master: false };
 const call = (body, who = U) => act(body, who);
@@ -11,10 +11,19 @@ const people = [];
 for (let i = 0; i < 7; i++) {
   const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i });
   people.push({ pid, tok });
-  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, ma: '답' + i, ba: i % 2, done: true } });
+  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, ma: '답' + i, ba: i % 2, bo: BQ[i][i % 2], done: true } });
 }
 // 남의 토큰으로는 못 바꿈
 await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: 'x', set: { name: 'hack' } }), /다시 입장/);
+// 예전 밸런스 문제에 답한 사람: 그대로인 문제는 답 유지, 없어진 문제는 답을 지우고 다시 고르게 함
+const old = (bq) => parse({ 'p:x': JSON.stringify({ id: 'x', bq, ba: 1, done: true }) }).players.x;
+for (const [bq, q] of [[0, '평생 양치 안 하기'], [3, '10억 받고 백수']]) { const p = old(bq); assert.equal(BQ[p.bq][0], q); assert.equal(p.ba, 1); assert.equal(p.done, true); }
+for (const bq of [1, 2, 4, 5, 6, 7]) { const p = old(bq); assert.ok(BQ[p.bq]); assert.equal(p.ba, null); assert.equal(p.done, false); }
+assert.equal(new Set([0, 1, 2, 3, 4, 5, 6].map((bq) => old(bq).bq)).size, 7, '옮긴 뒤에도 문제가 안 겹침');
+// 열어 둔 예전 화면에서 온 답은 거절
+await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: people[0].tok, set: { ba: 0 } }), /바뀌었어요/);
+await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: people[0].tok, set: { ba: 0, bo: '평생 여름' } }), /바뀌었어요/);
+assert.equal(BQ.length, 7);
 // 마스터 없이 진행 못 함
 await assert.rejects(call({ a: 'go', to: 1 }), /마스터/);
 
