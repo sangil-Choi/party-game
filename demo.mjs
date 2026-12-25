@@ -6,9 +6,9 @@ const { createServer } = await import('node:http');
 const { readFile } = await import('node:fs/promises');
 const db = await import('./lib/store.js');
 if (db.hasRedis) throw new Error('운영 저장소에 연결될 수 있어서 멈췄어요');
-const { act, load, steps, quizQ } = await import('./lib/game.js');
+const { act, load, parse, steps, quizQ } = await import('./lib/game.js');
 const { MQ, BQ, MW } = await import('./lib/content.js');
-const { TIMER_MS, LIE_MS } = await import('./public/content.js');
+const { TIMER_MS } = await import('./public/content.js');
 const { SPOTS } = await import('./public/art.js');
 const { handle } = await import('./server.mjs');
 
@@ -29,6 +29,7 @@ const CAST = [
 const who = [], SHOWN = [0, 1, 5], BOTS = [2, 3, 4, 6], MAF = [5, 1, 3];
 const say = (i, v) => act({ a: 'ans', ...who[i], v }, {}).catch(() => {});
 const stepOf = (g) => steps(g)[g.room.step];
+const raw = async () => parse(await db.all()); // 시간이 끝나도 정답 화면으로 넘기지 않고 저장된 그대로 읽기
 async function reply(list) {
   const g = await load(), s = stepOf(g), n = g.room.step;
   if (s.k === 'qa') { // 사람마다 맞히는 비율을 다르게
@@ -75,13 +76,14 @@ const at = (k, i, b) => S.findIndex((s) => s.k === k && (i == null || s.i === i)
 // ---------- 장면 ----------
 const quiz = (b, t) => [
   { g: '퀴즈', t: t + ' · 맞히는 중', n: at('qa', 1, b), bots: [2, 6] },
-  { g: '퀴즈', t: t + ' · 답 누르고 대기', n: at('qa', 1, b), bots: [0, 2, 4, 5] },
-  { g: '퀴즈', t: t + (b === 1 ? ' · 정답과 이유' : ' · 정답 공개'), n: at('qr', 1, b) },
+  { g: '퀴즈', t: t + ' · 하나 고름', n: at('qa', 1, b), bots: [2, 6], picks: [0, 5] },
+  { g: '퀴즈', t: t + ' · 제출하고 대기', n: at('qa', 1, b), bots: [0, 2, 4, 5] },
+  { g: '퀴즈', t: t + (b === 1 ? ' · 정답과 이유' : ' · 정답 공개'), n: at('qr', 1, b), pop: true },
 ];
 const SCENES = [
   { g: '시작', t: '게임 시작 준비', n: 0 }, { g: '시작', t: '선물 소개', n: at('intro') },
   { g: '퀴즈', t: 'Round 1 규칙', n: at('rules') }, ...quiz(2, '올해의 나'), ...quiz(0, '질문'), ...quiz(1, '밸런스'),
-  { g: '퀴즈', t: '시간 끝', n: at('qa', 1, 0), bots: [2, 6, 0], over: true }, { g: '퀴즈', t: 'Round 1 결과', n: at('score') },
+  { g: '퀴즈', t: '시간 끝난 순간', n: at('qa', 1, 0), bots: [2, 6, 0], picks: [5], over: true }, { g: '퀴즈', t: 'Round 1 결과', n: at('score') },
   { g: '마피아', t: 'Round 2 규칙', n: S.findIndex((s) => s.k === 'rules' && s.r === 2) },
   { g: '마피아', t: '단어 확인', n: at('mw', 0), flip: true }, { g: '마피아', t: '지목하는 중', n: at('mv', 0), bots: [2, 6] },
   { g: '마피아', t: '지목하고 대기', n: at('mv', 0), bots: [0, 1, 2, 4, 5] }, { g: '마피아', t: '들킨 마피아의 마지막 기회', n: at('mr', 0) },
@@ -97,12 +99,12 @@ async function scene(k) {
   await put((s.out ? snap.out : snap.in)[s.n]);
   now = k; await enter(0.7);
   if (s.bots) await reply(s.bots);
+  if (s.picks) { await reply(s.picks); const key = S[s.n].key, A = (await raw()).ans[key]; for (const i of s.picks) await db.set(`a:${key}:${who[i].pid}`, JSON.stringify({ ...A[who[i].pid], d: 1 })); }
   if (s.over) { left = 0; hold = true; }
 }
 // 새 문제에 들어올 때: 멈춤이면 시간이 남은 채로 멈춰 있고, 아니면 처음부터 흐름
-const msOf = (s) => (s.b === 2 ? LIE_MS : TIMER_MS);
-async function setEnd(rest) { const g = await load(), s = stepOf(g); if (s.k !== 'qa') return; g.room.tEnd[s.key] = Date.now() + rest; await db.set('room', JSON.stringify(g.room)); }
-async function enter(part) { const s = stepOf(await load()); if (s.k !== 'qa') return; left = msOf(s) * (hold ? part : 1); await setEnd(left); }
+async function setEnd(rest) { const g = await raw(), s = stepOf(g); if (s.k !== 'qa') return; g.room.tEnd[s.key] = Date.now() + rest; await db.set('room', JSON.stringify(g.room)); }
+async function enter(part) { const s = stepOf(await raw()); if (s.k !== 'qa') return; left = TIMER_MS * (hold ? part : 1); await setEnd(left); }
 await scene(START);
 
 // 지금 단계에서 이 사람이 맡은 역할
@@ -124,10 +126,10 @@ iframe{width:390px;flex:1;min-height:480px;border:1px solid #3a3a44;border-radiu
 <header><div class="row"><h1>파티 체험 화면</h1><span id="gr" class="row"></span><span id="st"></span><button id="ho"></button><button id="re">시간 처음부터</button><button id="r">이 장면 다시</button></div><div class="row" id="sc"></div></header>
 <main>${VIEWS.map((v, k) => `<section><h2>${v.t}<i></i><a href="http://localhost:${PORT + k}/app" target="_blank">새 창으로 크게</a></h2><iframe title="${v.t}"></iframe></section>`).join('')}</main>
 <script>
-const SC=${JSON.stringify(SCENES.map(({ g, t, flip }) => ({ g, t, flip })))},$=(s)=>document.querySelector(s),fr=[...document.querySelectorAll('iframe')];
+const SC=${JSON.stringify(SCENES.map(({ g, t, flip, pop, n }) => ({ g, t, flip, pop: pop && S[n].key })))},$=(s)=>document.querySelector(s),fr=[...document.querySelectorAll('iframe')];
 let I=null,G='';
 const post=(u)=>fetch(u,{method:'POST'}).then((r)=>r.json());
-const frames=()=>fr.forEach((f,k)=>{f.src='http://localhost:'+(${PORT}+k)+'/app?v='+Date.now()+(SC[I.scene].flip?'&flip':'')});
+const frames=()=>fr.forEach((f,k)=>{f.src='http://localhost:'+(${PORT}+k)+'/app?v='+Date.now()+(SC[I.scene].flip?'&flip':'')+(SC[I.scene].pop?'&pop='+SC[I.scene].pop:'')});
 function draw(){
   const b=(t,on,d)=>'<button class="'+(on?'on':'')+'" aria-pressed="'+on+'" '+d+'>'+t+'</button>';
   $('#gr').innerHTML=[...new Set(SC.map((s)=>s.g))].map((g)=>b(g,g===G,'data-g="'+g+'"')).join('');
@@ -141,7 +143,8 @@ setInterval(()=>post('/demo').then(show).catch(()=>{$('#st').textContent='체험
 </script></html>`;
 // 요청을 하나씩 차례로 처리(장면을 바꾸는 중에 다른 요청이 끼어들지 않게)
 let line = Promise.resolve();
-const turn = (fn) => { const p = line.then(fn); line = p.catch(() => {}); return p; };
+const turn = (fn) => { const p = line.then(async () => { if (hold) await setEnd(left); return fn(); }); // 멈춤이면 남은 시간이 그대로이게 매번 마감을 다시 맞춤
+  line = p.catch(() => {}); return p; };
 const readBody = async (req) => { let raw = ''; for await (const c of req) raw += c; try { return JSON.parse(raw || '{}'); } catch { return {}; } };
 VIEWS.forEach((v, k) => createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost'), path = url.pathname, q = url.searchParams;
@@ -150,14 +153,16 @@ VIEWS.forEach((v, k) => createServer(async (req, res) => {
     if (k === 0 && path === '/') return send('text/html', page());
     if (k === 0 && path === '/demo' && req.method === 'POST') return send('application/json', JSON.stringify(await turn(async () => {
       if (q.has('scene')) await scene(Number(q.get('scene')));
-      if (q.has('hold')) { const on = q.get('hold') === '1', g = await load(); if (on && !hold) left = Math.max(0, (g.room.tEnd[stepOf(g).key] || 0) - Date.now()); hold = on; if (!on) await setEnd(left); }
-      if (q.has('restart')) { left = msOf(stepOf(await load())); await setEnd(left); }
+      if (q.has('hold')) { const on = q.get('hold') === '1', g = await load(); if (on && !hold) { left = Math.max(0, (g.room.tEnd[stepOf(g).key] || 0) - Date.now()); await db.set('room', JSON.stringify(g.room)); } hold = on; if (!on) await setEnd(left); }
+      if (q.has('restart')) { left = TIMER_MS; await setEnd(left); }
       return info();
     })));
     if (path === '/app.js') { // 멈춤일 때는 화면의 시계도 멈추게
       const a = 'const now = () => Date.now() + skew;', src = await readFile(new URL('./public/app.js', import.meta.url), 'utf8');
       if (!src.includes(a)) throw new Error('app.js의 시계 코드를 찾지 못했어요');
-      return send('text/javascript', src.replace(a, 'const now = () => (V?.hold == null ? Date.now() + skew : V.hold);'));
+      const b = 'let lastQ = null,'; if (!src.includes(b)) throw new Error('app.js의 팝업 코드를 찾지 못했어요');
+      // 정답 장면을 바로 열어도 팝업이 나오게, 방금 그 문제를 보고 있던 것처럼 시작
+      return send('text/javascript', src.replace(a, 'const now = () => (V?.hold == null ? Date.now() + skew : V.hold);').replace(b, "let lastQ = new URLSearchParams(location.search).get('pop'),"));
     }
     if (path === '/' || path === '/app') { // 이 포트의 사람으로 들어가 게임 탭을 연 상태로. 세 화면 소리가 겹치지 않게 음악은 꺼 둠
       const keep = { pid: who[v.i].pid, tok: who[v.i].tok, ...(v.master ? { m: '0000' } : {}) };
@@ -172,7 +177,6 @@ VIEWS.forEach((v, k) => createServer(async (req, res) => {
       await handle(req, res);
     });
     if (path === '/api/act') { const body = await readBody(req); return await turn(async () => {
-      if (hold && body.a === 'ans') await setEnd(left || -1e4);
       let r, code = 200; try { r = { ok: true, ...(await act(body, { master: body.m === '0000' })) }; } catch (e) { code = e.status || 500; r = { error: e.status ? e.message : '서버 오류가 났어요' }; if (!e.status) console.error(e); }
       if (code === 200 && body.a === 'go') { // 마스터가 넘기면 다른 사람들은 알아서 답함
         const g = await load(), s = stepOf(g);
