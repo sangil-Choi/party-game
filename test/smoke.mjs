@@ -1,7 +1,7 @@
 // 서버 규칙 점검: 메모리 저장소로 7명이 입장해서 마지막 트리 공개까지 진행합니다.
 import assert from 'node:assert/strict';
 import { act, load, view, steps, quizQ, caught } from '../lib/game.js';
-import { MQ } from '../lib/content.js';
+import { MQ, MW } from '../lib/content.js';
 
 const M = { master: true }, U = { master: false };
 const call = (body, who = U) => act(body, who);
@@ -26,6 +26,7 @@ assert.deepEqual(mqs, [0, 1, 2, 3, 4, 5, 6], '입장 순서대로 겹치지 않�
 // 오답 보기 직접 고치기
 await act({ a: 'opts', key: 'm' + people[0].pid, d: ['ISTJ', 'ESTP', 'ENTJ'] }, M);
 
+const drawn = [];
 // 마피아 제외: 마스터만 지정할 수 있고, 참가자에게는 안 보임. 7명 중 6명을 빼면 남은 한 명이 매번 마피아
 await assert.rejects(call({ a: 'nomaf', id: people[0].pid, on: true }), /마스터/);
 for (const p of people.slice(0, 6)) await act({ a: 'nomaf', id: p.pid, on: true }, M);
@@ -73,6 +74,13 @@ for (let idx = 0; idx < S.length; idx++) {
       if (p.pid === Q.from) await assert.rejects(as(p, 0), /내 문제/);
       else await as(p, k < 4 ? Q.a : (Q.a + 1) % Q.opts.length);
     }
+  }
+  if (st.k === 'mw') {
+    const w = g.room.words[st.i]; drawn.push(w);
+    assert.ok(MW.some((x) => x.includes(w[0]) && x.includes(w[1]) && w[0] !== w[1]), '제시어 후보에서 뽑힘');
+    // 이전으로 갔다가 돌아와도 뽑힌 제시어는 그대로
+    await act({ a: 'go', to: g.room.step - 1 }, M); await act({ a: 'go', to: g.room.step }, M);
+    assert.deepEqual((await load()).room.words[st.i], w);
   }
   if (st.k === 'mv') {
     assert.equal(S[g.room.step - 1].k, 'mw', '설명 화면 없이 단어 확인 다음 바로 지목');
@@ -125,5 +133,6 @@ assert.deepEqual(people.map((p) => sc[p.pid][0]), [12, 12, 12, 12, 0, 0, 0]);
 // R2: 1판은 맞힌 6명 +1점과 단어를 맞힌 마피아 +1점, 2판은 맞힌 1명 +1점과 안 들킨 마피아 +2점 → 10점
 const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);
 assert.equal(total2, 10);
+assert.equal(new Set(drawn.flat()).size, 4, '두 판의 제시어가 겹치지 않음');
 assert.equal(v.review.length, 7);
 console.log('통과: 단계', v.steps.length, '· 점수', Object.values(sc).map((s) => s.join('/')).join(' '));
