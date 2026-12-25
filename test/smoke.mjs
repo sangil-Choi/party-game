@@ -64,9 +64,17 @@ for (let idx = 0; idx < S.length; idx++) {
   if (st.k === 'ready') for (const p of people) await call({ a: 'ready', pid: p.pid, tok: p.tok });
   if (st.k === 'intro') {
     for (let k = 0; k < 7; k++) {
-      const v = view(await load(), { pid: people[0].pid });
-      for (const p of people) if (p.pid !== v.cur.presenter) await call({ a: 'tlv', pid: p.pid, tok: p.tok, v: 1 });
+      const v = view(await load(), { pid: people[0].pid }), who = v.cur.presenter, lie = v.cur.tl.indexOf('다');
+      // 0번과 6번은 거짓말을 맞히고, 나머지는 틀림. 발표자는 못 고름
+      for (const [n, p] of people.entries()) {
+        const vote = call({ a: 'tlv', pid: p.pid, tok: p.tok, v: n === 0 || n === 6 ? lie : (lie + 1) % 3 });
+        if (p.pid === who) await assert.rejects(vote, /고를 수 없/); else await vote;
+      }
+      assert.equal(v.cur.opened, k); assert.equal(v.cur.lie, undefined, '공개 전에는 거짓말 칸을 안 보냄');
+      const before = (await load()), b = view(before, {}).scores;
       await act({ a: 'tlopen' }, M);
+      const s2 = view(await load(), {}).scores;
+      for (const [n, p] of people.entries()) assert.equal(s2[p.pid][0] - b[p.pid][0], (n === 0 || n === 6) && p.pid !== who ? 1 : 0, '공개하면 맞힌 사람만 +1점');
       const v2 = view(await load(), { pid: people[0].pid });
       assert.equal(v2.cur.open, true); assert.equal(v2.cur.tl[v2.cur.lie], '다', '거짓말 칸이 섞인 뒤에도 맞게 표시'); assert.equal(v2.cur.counts.reduce((a, b) => a + b), 6);
       await act({ a: 'deck', d: 1 }, M);
@@ -137,8 +145,8 @@ g = await load();
 const v = view(g, { pid: people[0].pid, master: true });
 assert.equal(v.cur && v.steps[v.step].k, 'tree');
 const sc = v.scores;
-// R1: 0~3번은 내 문제를 뺀 12개를 모두 맞혀 12점, 4~6번은 모두 틀려 0점
-assert.deepEqual(people.map((p) => sc[p.pid][0]), [12, 12, 12, 12, 0, 0, 0]);
+// R1: 0~3번은 내 문제를 뺀 12개를 모두 맞혀 12점, 4~6번은 모두 틀려 0점. 0번과 6번은 거짓말 6개를 맞혀 +6점
+assert.deepEqual(people.map((p) => sc[p.pid][0]), [18, 12, 12, 12, 0, 0, 6]);
 // R2: 1판은 맞힌 6명 +1점과 단어를 맞힌 마피아 +1점, 2판은 맞힌 1명 +1점과 안 들킨 마피아 +2점 → 10점
 const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);
 assert.equal(total2, 10);
