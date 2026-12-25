@@ -7,7 +7,7 @@ const LS = localStorage;
 const AVC = ['#d83a34', '#1f8a55', '#a8771c', '#7a1f2b', '#2c5d8f', '#b5453a', '#3f7d5c', '#8a5a9e', '#c0662b', '#4a6fa5'];
 const ID = { pid: LS.getItem('pid') || '', tok: LS.getItem('tok') || '', m: LS.getItem('m') || '', host: LS.getItem('host') === '1' };
 const saveId = () => { for (const k of ['pid', 'tok', 'm']) ID[k] ? LS.setItem(k, ID[k]) : LS.removeItem(k); ID.host ? LS.setItem('host', '1') : LS.removeItem('host'); };
-const blankForm = () => ({ name: '', real: '', icon: 'gift', gift: '', desc: '', tl: ['', '', ''], tlLie: 2, ma: '' });
+const blankForm = () => ({ name: '', real: '', icon: 'gift', gift: '', desc: '', tl: ['', '', ''], tlLie: 2, ma: '', ba: null });
 
 let seqReq = 0, seqDone = 0;
 let V = null, skew = 0, lastJson = '', D = null, toastT = 0;
@@ -68,7 +68,7 @@ const cur = () => V.steps[V.step];
 const C = () => V.cur;
 const mine = (s) => String(s || '').replace('{f}의', '나의').replace('{f}이(가)', '내가');
 const gift = (id) => { const p = P(id); return [p.gift || '비밀 선물', p.desc || '', p.icon || 'gift']; };
-const SC = (id) => V.scores[id] || [0, 0, 0];
+const SC = (id) => V.scores[id] || [0, 0];
 const tot = (id) => SC(id).reduce((a, b) => a + b, 0);
 const pos = (id) => 1 + IDS().filter((x) => tot(x) > tot(id)).length;
 const now = () => Date.now() + skew;
@@ -113,7 +113,9 @@ function board(r) {
   if (!IDS().length) return '<p class="sub">아직 입장한 사람이 없어요</p>';
   return `<div class="list">${V.rank.map((id) => `<div class="rr${id === ME() ? ' me' : ''}"><b class="rk">${pos(id)}</b>${av(id)}<div><b>${nmr(id)}</b>${r ? ` <span class="tag y">+${SC(id)[r - 1]}</span>` : ''}<div class="bar"><i style="width:${(tot(id) / mx) * 100}%"></i></div></div><b>${tot(id)}점</b></div>`).join('')}</div>`;
 }
-const opts = (o, my, lk, can, colors = OPC) => `<div class="opts">${o.map((x, j) => `<button class="opt${my === j ? ' sel' : ''}${my != null && my !== j ? ' dim' : ''}" style="background:${colors[j]}" data-a="ans" data-v="${j}" ${lk || !can ? 'disabled' : ''}>${esc(x)}</button>`).join('')}</div>`;
+// 보기가 둘이면 밸런스 문제: 크게 마주 보게
+const cols = (o) => (o.length === 2 ? ['var(--blue)', 'var(--pink)'] : OPC), ocls = (o) => (o.length === 2 ? 'vs' : 'opts');
+const opts = (o, my, lk, can, colors = cols(o)) => `<div class="${ocls(o)}">${o.map((x, j) => `<button class="opt${my === j ? ' sel' : ''}${my != null && my !== j ? ' dim' : ''}" style="background:${colors[j]}" data-a="ans" data-v="${j}" ${lk || !can ? 'disabled' : ''}>${esc(x)}</button>`).join('')}</div>`;
 
 // ---------- 게임 화면 ----------
 function stage(st) {
@@ -146,10 +148,10 @@ function stage(st) {
     }
     case 'qr': {
       const w = c.from;
-      return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="opts">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${OPC[j]}"><span class="ct">${c.counts[j]}명</span>${esc(x)}</div>`).join('')}</div>${play && me !== w ? `<div class="prz" style="text-align:center">${c.my === c.a ? `정답! +1점` : c.my != null ? '아쉬워요. 다음 문제에서 만회해요' : '시간 안에 못 골랐어요'}</div>` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +1점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
+      return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="${ocls(c.opts)}">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${cols(c.opts)[j]}"><span class="ct">${c.counts[j]}명</span>${esc(x)}</div>`).join('')}</div>${play && me !== w ? `<div class="prz" style="text-align:center">${c.my === c.a ? `정답! +1점` : c.my != null ? '아쉬워요. 다음 문제에서 만회해요' : '시간 안에 못 골랐어요'}</div>` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +1점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
     }
     case 'score':
-      return `${hd}<h2>${st.r === 3 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
+      return `${hd}<h2>${st.r === 2 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
     case 'mw': {
       const g = st.i;
       return `${hd}<h2>내 단어를 확인하세요</h2><p class="sub">한 명만 살짝 다른 단어를 받았어요. 그게 나일 수도 있어요.</p>${!play ? '<div class="prz">각자 휴대폰에서 단어를 확인해 주세요</div>' : `<div class="flip${U.flip[g] ? ' on' : ''}" data-a="flip" data-v="${g}" role="button" tabindex="0" aria-label="눌러서 내 단어 확인"><div class="in"><div class="f"><div><div class="word">?</div><p>눌러서 확인</p></div></div><div class="bk"><div><p style="font-size:14px;font-weight:700">내 단어</p><div class="word">${esc(c.word)}</div><p style="font-size:14px">다른 사람에게 보여주지 마세요</p></div></div></div></div>`}`;
@@ -165,15 +167,6 @@ function stage(st) {
       return `${hd}<h2>마피아는 ${maf.map((m) => esc(nm(m))).join(', ')}${maf.includes(me) ? '<br>나도 마피아였어요!' : ''}</h2><div class="row" style="gap:10px;margin-top:14px;align-items:stretch"><div class="box" style="flex:1;margin:0;text-align:center"><div class="sub">시민 단어</div><div class="word" style="font-size:40px">${esc(c.words[0])}</div></div><div class="box" style="flex:1;margin:0;text-align:center;background:var(--blue);color:#fff"><div style="font-size:14px">마피아 단어</div><div class="word" style="font-size:40px">${esc(c.words[1])}</div></div></div>
       <div class="prz">${maf.map((m) => { const k = c.votes[m] || 0; return `${esc(nm(m))}: ${k}표 → ${c.caught ? '들켰어요' : '안 들켜서 +2점'}`; }).join('<br>')}${play ? `<br>${hit ? '나는 마피아를 맞혔어요 → +1점' : c.my ? '나는 못 맞혔어요' : '나는 지목하지 않았어요'}` : ''}</div>
       <h3 style="margin-top:22px">받은 표</h3><div class="list">${vs.map(([id, k]) => `<div class="rr${id === me ? ' me' : ''}"><span></span>${av(id)}<div><b>${nmr(id)}</b>${maf.includes(id) ? ' <span class="tag b">마피아</span>' : ''}<div class="bar"><i style="width:${(k / Math.max(1, n)) * 100}%;${maf.includes(id) ? 'background:var(--blue)' : ''}"></i></div></div><b>${k}표</b></div>`).join('')}</div>`;
-    }
-    case 'ba': {
-      const tg = c.target;
-      return `${hd}<div class="row" style="margin-top:10px">${av(tg, 48)}<div><div class="sub">이번 주인공 · ${st.i + 1}/${V.steps.filter((s) => s.k === 'ba').length}</div><b style="font-size:20px">${nmr(tg)}</b></div></div><h2>${tg === me ? '내가 주인공! 솔직하게 골라 주세요' : `${esc(nm(tg))}의 선택을 맞혀 보세요`}</h2><div class="vs">${c.q.map((o, j) => `<button class="opt${c.my === j ? ' sel' : ''}${c.my != null && c.my !== j ? ' dim' : ''}" style="background:${j ? 'var(--pink)' : 'var(--blue)'}" data-a="ans" data-v="${j}" ${play ? '' : 'disabled'}>${esc(o)}</button>`).join('')}</div><p class="sub" style="text-align:center">응답 ${c.answered}/${n}</p>${play && c.my != null ? '<p class="note">선택 완료. 공개 전까지 바꿀 수 있어요</p>' : ''}`;
-    }
-    case 'br': {
-      const tg = c.target, tc = c.tc;
-      if (tc == null) return `${hd}<h2>${esc(nm(tg))}이(가) 고르지 않았어요</h2><p class="note">이번 문제는 점수 없이 넘어가요</p>`;
-      return `${hd}<h2>${esc(nm(tg))}의 선택은</h2><div class="opt" style="background:${tc ? 'var(--pink)' : 'var(--blue)'};min-height:130px;margin-top:14px;font-size:26px;justify-content:center;align-items:center;text-align:center">${esc(c.q[tc])}</div><div class="split">${c.counts[0] ? `<i style="flex:${c.counts[0]};background:var(--blue)">${c.counts[0]}명</i>` : ''}${c.counts[1] ? `<i style="flex:${c.counts[1]};background:var(--pink)">${c.counts[1]}명</i>` : ''}</div><h3 style="margin-top:22px">맞힌 사람 +1점</h3><div class="row wrap" style="margin-top:10px">${c.ok.map((id) => `<span class="tag${id === me ? ' y' : ''}">${esc(nm(id))}</span>`).join('') || '<span class="sub">아무도 없어요</span>'}</div>`;
     }
     case 'final': {
       const r = V.rank, last = r[r.length - 1];
@@ -199,7 +192,7 @@ function nextLabel(st) {
   const nx = V.steps[V.step + 1];
   if (!nx) return '끝';
   if (st.k === 'ready') return '게임 시작';
-  return ({ intro: '선물 소개', rules: '규칙 안내', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mt: '설명 시작', mv: '지목 시작', mr: '결과 공개', ba: st.k === 'br' ? '다음 문제' : '게임 시작', br: '정답 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
+  return ({ intro: '선물 소개', rules: '규칙 안내', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mt: '설명 시작', mv: '지목 시작', mr: '결과 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
 }
 function mbar() {
   const st = cur();
@@ -230,9 +223,9 @@ function comment(p) {
 }
 function rankTab() {
   const st = cur(), me = ME(), p = SC(me), ps = pos(me);
-  const ph = [1, 2, 3].map((r) => { const all = V.steps.filter((s) => s.r === r), d = all.filter((s) => V.steps.indexOf(s) <= V.step).length; return `<div><i><b style="width:${all.length ? (d / all.length) * 100 : 0}%"></b></i><span>R${r} ${['퀴즈', '마피아', '밸런스'][r - 1]}</span></div>`; }).join('');
+  const ph = [1, 2].map((r) => { const all = V.steps.filter((s) => s.r === r), d = all.filter((s) => V.steps.indexOf(s) <= V.step).length; return `<div><i><b style="width:${all.length ? (d / all.length) * 100 : 0}%"></b></i><span>R${r} ${['퀴즈', '마피아'][r - 1]}</span></div>`; }).join('');
   return `<h2 style="margin-top:8px">순위</h2><div class="cols"><div>
-  ${inGame() ? `<div class="box" style="background:linear-gradient(135deg,#b8302b,#7a1f2b);color:#fff"><div style="font-size:14px;opacity:.85">내 현재 순위</div><div class="row" style="align-items:baseline;gap:12px;margin-top:6px"><span class="big">${ps}위</span><b style="font-size:22px">${tot(me)}점</b></div><div style="font-size:14px;margin-top:8px;opacity:.9">퀴즈 ${p[0]} · 마피아 ${p[1]} · 밸런스 ${p[2]}</div><div class="cmt">${comment(ps)}</div></div>` : ''}
+  ${inGame() ? `<div class="box" style="background:linear-gradient(135deg,#b8302b,#7a1f2b);color:#fff"><div style="font-size:14px;opacity:.85">내 현재 순위</div><div class="row" style="align-items:baseline;gap:12px;margin-top:6px"><span class="big">${ps}위</span><b style="font-size:22px">${tot(me)}점</b></div><div style="font-size:14px;margin-top:8px;opacity:.9">퀴즈 ${p[0]} · 마피아 ${p[1]}</div><div class="cmt">${comment(ps)}</div></div>` : ''}
   <div class="box"><div class="sub">지금 진행 중</div><b>${esc(st.t)}</b><div class="phase">${ph}</div></div>
   </div><div><h3 style="margin-top:24px">전체 순위</h3>${board()}</div></div>`;
 }
@@ -242,7 +235,7 @@ const OB_N = 5;
 function formFromMe() {
   const m = V?.me, f = blankForm();
   if (!m) return f;
-  return { ...f, name: m.name, real: m.real, icon: m.icon || 'gift', gift: m.gift, desc: m.desc, tl: (m.tl || f.tl).slice(), tlLie: 2, ma: m.ma || '' };
+  return { ...f, name: m.name, real: m.real, icon: m.icon || 'gift', gift: m.gift, desc: m.desc, tl: (m.tl || f.tl).slice(), tlLie: 2, ma: m.ma || '', ba: m.ba ?? null };
 }
 const igb = (list) => list.map(([k, n, s]) => `<button class="${U.f.icon === k ? 'sel' : ''}" data-a="gico" data-v="${k}" aria-pressed="${U.f.icon === k}"><svg viewBox="0 0 100 80" aria-hidden="true">${s}</svg><span>${n}</span></button>`).join('');
 function previewCard() {
@@ -262,7 +255,7 @@ function onb() {
   <label class="f">선물과 비슷한 아이콘</label><div class="ig">${igb(GI.filter((g) => !MYS.includes(g[0])))}</div><p class="igs">비밀로 하거나, 맞는 아이콘이 없다면</p><div class="ig">${igb(GI.filter((g) => MYS.includes(g[0])))}</div>
   <p class="sub" style="margin-top:18px">미리 보기</p><div class="prev">${previewCard()}</div>`;
   if (b === 2) h = `<h1 style="font-size:30px">올해의 나,<br>진실 둘 거짓말 하나</h1><p class="sub">올해 있었던 진짜 일 2개와 그럴듯한 거짓말 1개를 적어 주세요. 게임 때는 순서가 섞여서 나와요. 점수는 없는 몸풀기예요!</p>${[['진실 1', '예: 올해 처음 마라톤을 뛰었다'], ['진실 2', '예: 혼자 해외여행을 다녀왔다'], ['거짓말', '예: 길에서 연예인한테 사인을 받았다']].map(([t, ph], k) => `<label class="f" for="o-tl${k}">${k === 2 ? '🤥 ' : '✅ '}${t}</label><input class="inp" id="o-tl${k}" data-b="f.tl.${k}" value="${esc(m.tl[k])}" placeholder="${ph}" maxlength="40">`).join('')}`;
-  if (b === 3) h = `<h1 style="font-size:30px">나에게 배정된<br>질문이에요</h1><p class="sub">한 사람에 질문이 하나씩 배정돼요. 퀴즈 때 다른 사람들이 이 질문으로 나를 맞혀요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">내 질문</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="40"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p>`;
+  if (b === 3) h = `<h1 style="font-size:30px">나에 대한 퀴즈<br>두 개에 답해 주세요</h1><p class="sub">게임 때 다른 사람들이 내 답을 맞혀요. 솔직하게 골라 주세요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">1. 질문</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="40"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p><h3 style="margin-top:24px">2. 둘 중 하나만 고른다면?</h3><div class="vs">${(V.me?.bqOpts || []).map((x, j) => `<button class="opt${m.ba === j ? ' sel' : ''}${m.ba != null && m.ba !== j ? ' dim' : ''}" style="background:${cols([0, 1])[j]}" data-a="bsel" data-v="${j}" aria-pressed="${m.ba === j}">${esc(x)}</button>`).join('')}</div>`;
   if (b === 4) { const row = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px;margin-top:8px;align-items:flex-start"><span class="sub" style="flex:none">${k}</span><b style="text-align:right">${esc(v)}</b></div>`;
     // 질문(작게)과 답(크게)을 위아래로 나눠, 글이 길어도 줄바꿈이 자연스럽게
     const qa = (n, k, v) => `<div class="rv"><div class="k">${n ? `<b class="qn">${n}</b>` : ''}<span>${esc(k)}</span></div><div class="v${v ? '' : ' empty'}">${v ? esc(v) : '아직 안 적었어요'}</div></div>`;
@@ -270,7 +263,7 @@ function onb() {
     <h3 style="margin-top:20px">내가 준비한 선물</h3><div class="prev">${previewCard()}</div>
     <h3 style="margin-top:20px">나</h3><div class="box" style="margin-top:8px">${row('닉네임', m.name)}${row('이름', m.real)}</div>
     <h3 style="margin-top:20px">올해의 나</h3><div class="box" style="margin-top:8px">${qa('', '✅ 진실 1', m.tl[0])}${qa('', '✅ 진실 2', m.tl[1])}${qa('', '🤥 거짓말', m.tl[2])}</div>
-    <h3 style="margin-top:20px">나에게 배정된 질문</h3><div class="box" style="margin-top:8px">${qa('Q', mine(V.me?.mqText || ''), m.ma)}</div>`; }
+    <h3 style="margin-top:20px">나에 대한 퀴즈</h3><div class="box" style="margin-top:8px">${qa('1', mine(V.me?.mqText || ''), m.ma)}${qa('2', (V.me?.bqOpts || []).join(' / '), V.me?.bqOpts?.[m.ba] || '')}</div>`; }
   const started = V.started && !U.edit;
   return `<div class="top"><button class="chip" data-a="obback" style="${b || U.edit ? '' : 'visibility:hidden'}">${b ? '이전' : '취소'}</button><span style="flex:1"></span>${U.edit ? '' : `<button class="chip" data-a="hostin">${ico('key')}마스터로 입장</button>`}</div><div class="prog">${Array.from({ length: OB_N }, (_, k) => `<i class="${k <= b ? 'on' : ''}"></i>`).join('')}</div>${started && b === 0 ? '<div class="prz">게임이 이미 시작됐어요. 지금 입장하면 구경만 할 수 있어요.</div>' : ''}${h}<p class="err" role="alert">${esc(U.err)}</p><button class="btn yel" data-a="${b < OB_N - 1 ? 'obnext' : 'enter'}" ${U.busy ? 'disabled' : ''}>${b < OB_N - 1 ? '다음' : U.edit ? '저장하기' : '파티에 입장할게요!'}</button>`;
 }
@@ -378,7 +371,8 @@ function validate(b, m) {
   if (b === 0 && !m.real.trim()) return '이름을 적어 주세요';
   if (b === 1 && !m.desc.trim()) return '어필을 한 줄 적어 주세요';
   if (b === 2 && m.tl.some((x) => !x.trim())) return '세 문장을 모두 적어 주세요';
-  if (b === 3 && !m.ma.trim()) return '답을 적어 주세요';
+  if (b === 3 && !m.ma.trim()) return '1번 질문에 답을 적어 주세요';
+  if (b === 3 && m.ba == null) return '2번에서 둘 중 하나를 골라 주세요';
   return '';
 }
 async function saveForm(extra = {}) {
@@ -450,6 +444,7 @@ const ACT = {
   optsave(v) { const d = [0, 1, 2].map((j) => document.getElementById(`d-${v}-${j}`)?.value || ''); quiet(act({ a: 'opts', key: v, d }).then(() => toast('저장했어요'))); },
   optauto(v) { quiet(act({ a: 'opts', key: v, d: [] })); },
   gico(v) { U.f.icon = v; render(); },
+  bsel(v) { U.f.ba = +v; U.err = ''; render(); },
   copy(v) { navigator.clipboard?.writeText(v).then(() => toast('복사했어요'), () => toast('길게 눌러 직접 복사해 주세요')); },
   close() { U.sheet = null; U.err = ''; render(); },
   tv() { U.wide = !U.wide; U.wide ? LS.setItem('wide', '1') : LS.removeItem('wide'); U.sheet = null; render(); window.scrollTo(0, 0); },
