@@ -1,13 +1,14 @@
-// 체험 서버: 가상 참가자 7명이 퀴즈와 마피아를 끝내고 Round 3(오프라인 게임)에 온 상태로 시작합니다.
+// 체험 서버: 가상 참가자 7명으로 원하는 장면을 골라 봅니다. 처음에는 Round 3(오프라인 게임)에서 시작합니다.
 // 저장은 이 프로그램의 메모리에만 해요. 운영 저장소 주소가 환경 변수에 있어도 먼저 지워서 절대 연결하지 않습니다.
 for (const k of ['KV_REST_API_URL', 'KV_REST_API_TOKEN', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) delete process.env[k];
 process.env.MASTER_CODE = '0000';
 const { createServer } = await import('node:http');
 const { readFile } = await import('node:fs/promises');
-const { hasRedis } = await import('./lib/store.js');
-if (hasRedis) throw new Error('운영 저장소에 연결될 수 있어서 멈췄어요');
+const db = await import('./lib/store.js');
+if (db.hasRedis) throw new Error('운영 저장소에 연결될 수 있어서 멈췄어요');
 const { act, load, steps, quizQ } = await import('./lib/game.js');
-const { MQ, BQ } = await import('./lib/content.js');
+const { MQ, BQ, MW } = await import('./lib/content.js');
+const { TIMER_MS, LIE_MS } = await import('./public/content.js');
 const { SPOTS } = await import('./public/art.js');
 const { handle } = await import('./server.mjs');
 
@@ -22,51 +23,164 @@ const CAST = [
   ['코코아', '체험육', 'mug', '핫초코 세트', '마시멜로까지 들어 있음', ['앞머리를 직접 자르다 망했다', '뮤지컬을 다섯 번 봤다', '번지 점프를 했다'], '집 계약하러 뛰어가기', 1, '영화는 말은 안 하니까', '앞머리 기르기'],
   ['트리요정', '체험칠', 'gift', '비밀 상자', '웃음 보장', ['집에서 넘어져 깁스를 했다', '친구 결혼식 사회를 봤다', '복권 3등에 당첨됐다'], '5분이면 도착해', 0, '바퀴벌레는 상상도 하기 싫어서', '다치지 않기'],
 ];
-let who = [];
-async function seed() {
-  await act({ a: 'reset' }, M); who = [];
-  for (const [i, [name, real, icon, gift, desc, tl, ma, ba, br]] of CAST.entries()) {
-    const p = await act({ a: 'join', name, real }, {}); who.push(p);
-    await act({ a: 'profile', ...p, set: { icon, gift, desc, tl, tlLie: 2, ma, mo: MQ[i].me, ba, bo: BQ[i][ba], br, done: true } }, {});
-  }
-  await act({ a: 'nomaf', id: who[0].pid, on: true }, M);
-  const n = steps(await load()).findIndex((s) => s.k === 'off');
-  for (let to = 1; to <= n; to++) {
-    await act({ a: 'go', to, force: true }, M);
-    const g = await load(), s = steps(g)[to], say = (p, v) => act({ a: 'ans', ...p, v }, {});
-    if (s.k === 'qa') { // 사람마다 맞히는 비율을 다르게
-      const Q = quizQ(g, s.i, s.b);
-      for (const [i, p] of who.entries()) if (p.pid !== Q.from) await say(p, (i * 5 + to * 3) % 10 < [5, 8, 4, 6, 3, 7, 2][i] ? Q.a : (Q.a + 1) % Q.opts.length);
-    }
-    if (s.k === 'mv') { // 1판과 3판은 마피아가 들키고, 2판은 안 들킴
-      const maf = g.room.maf[s.i][0], alt = who.find((p) => p.pid !== maf && p !== who[1]).pid;
-      for (const [i, p] of who.entries()) await say(p, p.pid === maf ? alt : (s.i === 1 ? i !== 1 : i === 2) && p.pid !== alt ? alt : maf);
-    }
-    if (s.k === 'mr') await act({ a: 'guess', ok: s.i === 0 }, M).catch(() => {}); // 안 들킨 판은 판정이 없음
-  }
-  // 진행왕(내가 누를 화면)만 빼고 트리에 오너먼트를 달아 둠
-  for (const [i, p] of who.entries()) if (i) await act({ a: 'orn', ...p, t: i * 2, w: CAST[i][9], l: '', x: SPOTS[i][0], y: SPOTS[i][1] }, {});
-}
-await seed();
 
-// 화면마다 포트를 달리해서, 한 브라우저에서도 서로 다른 사람으로 들어가 있게 해요
-const VIEWS = [{ i: 0, master: true, t: '마스터 (진행왕)' }, { i: 1, t: '참가자 (루돌프)' }, { i: 5, t: '참가자 (코코아)' }];
-const page = () => `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>파티 체험 화면</title>
-<style>body{margin:0;background:#1a1a20;color:#f6f1e7;font-family:Pretendard,"Malgun Gothic",sans-serif}header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:12px 16px}h1{font-size:18px;margin:0}p{margin:0;font-size:14px;color:#b9b5ab;flex:1}button{background:#e8c15a;color:#121216;border:0;border-radius:99px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}button:disabled{opacity:.5}main{display:flex;gap:16px;padding:0 16px 16px;overflow-x:auto;justify-content:safe center}section{flex:none}h2{font-size:14px;margin:0 0 8px;display:flex;justify-content:space-between}a{color:#e8c15a;font-weight:400}iframe{width:390px;height:calc(100vh - 110px);min-height:560px;border:1px solid #3a3a44;border-radius:20px;background:#0b0b0e;display:block}</style>
-<header><h1>파티 체험 화면</h1><p>가상 참가자 7명 · 운영 사이트와 완전히 분리된 연습용이에요</p><button id="r">처음 상태로 되돌리기</button></header>
-<main>${VIEWS.map((v, k) => `<section><h2>${v.t}<a href="http://localhost:${PORT + k}/app" target="_blank">새 창으로 크게</a></h2><iframe src="http://localhost:${PORT + k}/app" title="${v.t}"></iframe></section>`).join('')}</main>
-<script>document.getElementById('r').onclick=async(e)=>{e.target.disabled=true;await fetch('/demo-reset',{method:'POST'});location.reload()}</script></html>`;
-let busy = Promise.resolve();
-VIEWS.forEach((v, k) => createServer(async (req, res) => {
-  const path = req.url.split('?')[0], html = (h) => { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(h); };
-  try {
-    if (k === 0 && path === '/') return html(page());
-    if (k === 0 && path === '/demo-reset' && req.method === 'POST') { busy = busy.then(seed); await busy; res.writeHead(204); return res.end(); }
-    if (path === '/' || path === '/app') { // 이 포트의 사람으로 들어가 있는 상태로 열기. 세 화면 소리가 겹치지 않게 음악은 꺼 둠
-      const keep = { pid: who[v.i].pid, tok: who[v.i].tok, ...(v.master ? { m: '0000' } : {}) };
-      const boot = `<script>{const L=localStorage,k=${JSON.stringify(keep)};if(L.getItem('pid')!==k.pid){L.clear();Object.assign(L,k);L.setItem('bgmoff','1')}}</script>`;
-      return html((await readFile(new URL('./public/index.html', import.meta.url), 'utf8')).replace('<head>', '<head>' + boot));
+// ---------- 가상 진행 ----------
+// 화면 세 개: 마스터, 루돌프(퀴즈 주인공·시민), 코코아(맞히는 사람·마피아). 나머지는 알아서 답해요
+const who = [], SHOWN = [0, 1, 5], BOTS = [2, 3, 4, 6], MAF = [5, 1, 3];
+const say = (i, v) => act({ a: 'ans', ...who[i], v }, {}).catch(() => {});
+const stepOf = (g) => steps(g)[g.room.step];
+async function reply(list) {
+  const g = await load(), s = stepOf(g), n = g.room.step;
+  if (s.k === 'qa') { // 사람마다 맞히는 비율을 다르게
+    const Q = quizQ(g, s.i, s.b);
+    for (const i of list) if (who[i].pid !== Q.from && !g.ans[s.key]?.[who[i].pid]) {
+      const v = (i * 5 + n * 3) % 10 < [5, 8, 4, 6, 3, 7, 2][i] ? Q.a : (Q.a + 1) % Q.opts.length;
+      await db.set(`a:${s.key}:${who[i].pid}`, JSON.stringify({ v, t: 1200 + ((i * 7 + n * 3) % 11) * 430 })); // 고르는 데 걸린 시간도 제각각
     }
+  }
+  if (s.k === 'mv') { // 1판과 3판은 마피아가 들키고, 2판은 안 들킴
+    const maf = g.room.maf[s.i][0], alt = who.find((p, i) => p.pid !== maf && i !== 1).pid;
+    for (const i of list) { const p = who[i].pid; if (!g.ans[s.key]?.[p]) await say(i, p === maf ? (alt === p ? who[2].pid : alt) : (s.i === 1 ? i !== 1 : i === 2) && p !== alt ? alt : maf); }
+  }
+}
+async function go(to) {
+  await act({ a: 'go', to, force: true }, M);
+  const g = await load(), s = steps(g)[to];
+  if (s.k === 'mw') { g.room.maf[s.i] = [who[MAF[s.i]].pid]; g.room.words[s.i] = MW[s.i]; await db.set('room', JSON.stringify(g.room)); }
+}
+// 처음부터 끝까지 한 번 진행하면서, 단계마다 '막 들어온 때'와 '모두 답한 때'를 사진처럼 저장해 둠
+const snap = { in: [], out: [] };
+const shot = async () => structuredClone(await db.all());
+const put = async (x) => { await db.wipe(); for (const [k, v] of Object.entries(x)) await db.set(k, v); };
+for (const [i, [name, real, icon, gift, desc, tl, ma, ba, br]] of CAST.entries()) {
+  const p = await act({ a: 'join', name, real }, {}); who.push({ pid: p.pid, tok: p.tok });
+  await act({ a: 'profile', ...who[i], set: { icon, gift, desc, tl, tlLie: 2, ma, mo: MQ[i].me, ba, bo: BQ[i][ba], br, done: true } }, {});
+}
+await act({ a: 'nomaf', id: who[0].pid, on: true }, M);
+// 진행왕(내가 누를 화면)만 빼고 트리에 오너먼트를 달아 둠
+for (const [i, p] of who.entries()) if (i) await act({ a: 'orn', ...p, t: i * 2, w: CAST[i][9], l: '', x: SPOTS[i][0], y: SPOTS[i][1] }, {});
+for (const i of BOTS) await act({ a: 'ready', ...who[i] }, {});
+const S = steps(await load());
+for (let n = 0; n < S.length; n++) {
+  if (n) await go(n);
+  snap.in[n] = await shot();
+  await reply([0, 1, 2, 3, 4, 5, 6]);
+  if (S[n].k === 'mr' && S[n].i !== 1) await act({ a: 'guess', ok: S[n].i === 0 }, M);
+  if (S[n].k === 'off') for (const [i, v] of [[4, 6], [2, 4], [1, 1], [0, 1]]) await act({ a: 'off', set: { [who[i].pid]: v } }, M);
+  if (S[n].k === 'gift') for (let k = 0; k < 7; k++) { const g = await load(), v = who.find((p) => !g.picks[p.pid]); const left = who.filter((p) => !g.picks[p.pid]); for (const c of [v, ...left]) try { await act({ a: 'pickfor', g: c.pid }, M); break; } catch {} }
+  snap.out[n] = await shot();
+}
+const at = (k, i, b) => S.findIndex((s) => s.k === k && (i == null || s.i === i) && (b == null || s.b === b));
+
+// ---------- 장면 ----------
+const quiz = (b, t) => [
+  { g: '퀴즈', t: t + ' · 맞히는 중', n: at('qa', 1, b), bots: [2, 6] },
+  { g: '퀴즈', t: t + ' · 답 누르고 대기', n: at('qa', 1, b), bots: [0, 2, 4, 5] },
+  { g: '퀴즈', t: t + (b === 1 ? ' · 정답과 이유' : ' · 정답 공개'), n: at('qr', 1, b) },
+];
+const SCENES = [
+  { g: '시작', t: '게임 시작 준비', n: 0 }, { g: '시작', t: '선물 소개', n: at('intro') },
+  { g: '퀴즈', t: 'Round 1 규칙', n: at('rules') }, ...quiz(2, '올해의 나'), ...quiz(0, '질문'), ...quiz(1, '밸런스'),
+  { g: '퀴즈', t: '시간 끝', n: at('qa', 1, 0), bots: [2, 6, 0], over: true }, { g: '퀴즈', t: 'Round 1 결과', n: at('score') },
+  { g: '마피아', t: 'Round 2 규칙', n: S.findIndex((s) => s.k === 'rules' && s.r === 2) },
+  { g: '마피아', t: '단어 확인', n: at('mw', 0), flip: true }, { g: '마피아', t: '지목하는 중', n: at('mv', 0), bots: [2, 6] },
+  { g: '마피아', t: '지목하고 대기', n: at('mv', 0), bots: [0, 1, 2, 4, 5] }, { g: '마피아', t: '들킨 마피아의 마지막 기회', n: at('mr', 0) },
+  { g: '마피아', t: '결과 · 들켰지만 단어 맞힘', n: at('mr', 0), out: true }, { g: '마피아', t: '결과 · 안 들킴', n: at('mr', 1) },
+  { g: '마피아', t: 'Round 2 결과', n: S.findIndex((s) => s.k === 'score' && s.r === 2) },
+  { g: '마무리', t: '오프라인 게임', n: at('off') }, { g: '마무리', t: '최종 순위', n: at('final') },
+  { g: '마무리', t: '선물 고르기', n: at('gift') }, { g: '마무리', t: '트리 공개', n: at('tree') },
+];
+const START = SCENES.findIndex((s) => s.t === '오프라인 게임');
+let now = START, hold = true, left = 0; // hold: 제한 시간을 멈춤. left: 멈췄을 때 남아 있는 시간
+async function scene(k) {
+  const s = SCENES[k]; if (!s) return;
+  await put((s.out ? snap.out : snap.in)[s.n]);
+  now = k; await enter(0.7);
+  if (s.bots) await reply(s.bots);
+  if (s.over) { left = 0; hold = true; }
+}
+// 새 문제에 들어올 때: 멈춤이면 시간이 남은 채로 멈춰 있고, 아니면 처음부터 흐름
+const msOf = (s) => (s.b === 2 ? LIE_MS : TIMER_MS);
+async function setEnd(rest) { const g = await load(), s = stepOf(g); if (s.k !== 'qa') return; g.room.tEnd[s.key] = Date.now() + rest; await db.set('room', JSON.stringify(g.room)); }
+async function enter(part) { const s = stepOf(await load()); if (s.k !== 'qa') return; left = msOf(s) * (hold ? part : 1); await setEnd(left); }
+await scene(START);
+
+// 지금 단계에서 이 사람이 맡은 역할
+async function info() {
+  const g = await load(), s = stepOf(g), Q = s.k === 'qa' || s.k === 'qr' ? quizQ(g, s.i, s.b) : null, maf = s.k[0] === 'm' ? g.room.maf[s.i] || [] : null;
+  return { scene: now, step: s.t, hold, quiz: s.k === 'qa', roles: SHOWN.map((i) => (Q ? (Q.from === who[i].pid ? '문제의 주인공' : '맞히는 사람') : maf ? (maf.includes(who[i].pid) ? '마피아' : '시민') : '')) };
+}
+
+// ---------- 화면 ----------
+// 화면마다 포트를 달리해서, 한 브라우저에서도 서로 다른 사람으로 들어가 있게 해요
+const VIEWS = [{ i: 0, master: true, t: '마스터 · 진행왕' }, { i: 1, t: '참가자 · 루돌프' }, { i: 5, t: '참가자 · 코코아' }];
+const page = () => `<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>파티 체험 화면</title>
+<style>*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;flex-direction:column;background:#1a1a20;color:#f6f1e7;font-family:Pretendard,"Malgun Gothic",sans-serif}
+header{padding:10px 16px 12px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.row+.row{margin-top:8px}h1{font-size:18px;margin:0 8px 0 0}#st{font-size:14px;color:#b9b5ab;flex:1;min-width:160px}
+button{background:#2b2b34;color:#f6f1e7;border:0;border-radius:99px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}button:hover{background:#3a3a46}button.on{background:#e8c15a;color:#121216}button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#sc button{background:none;box-shadow:inset 0 0 0 1px #4a4a57}#sc button.on{background:#f6f1e7;box-shadow:none}
+main{flex:1;min-height:0;display:flex;gap:16px;padding:0 16px 12px;overflow-x:auto;justify-content:safe center}section{flex:none;display:flex;flex-direction:column}h2{font-size:14px;margin:0 0 6px;display:flex;gap:8px;align-items:center}h2 a{color:#e8c15a;font-weight:400;margin-left:auto}h2 i{font-style:normal;background:#e8c15a;color:#121216;border-radius:99px;padding:1px 9px;font-size:13px}h2 i:empty{display:none}
+iframe{width:390px;flex:1;min-height:480px;border:1px solid #3a3a44;border-radius:20px;background:#0b0b0e;display:block}</style>
+<header><div class="row"><h1>파티 체험 화면</h1><span id="gr" class="row"></span><span id="st"></span><button id="ho"></button><button id="re">시간 처음부터</button><button id="r">이 장면 다시</button></div><div class="row" id="sc"></div></header>
+<main>${VIEWS.map((v, k) => `<section><h2>${v.t}<i></i><a href="http://localhost:${PORT + k}/app" target="_blank">새 창으로 크게</a></h2><iframe title="${v.t}"></iframe></section>`).join('')}</main>
+<script>
+const SC=${JSON.stringify(SCENES.map(({ g, t, flip }) => ({ g, t, flip })))},$=(s)=>document.querySelector(s),fr=[...document.querySelectorAll('iframe')];
+let I=null,G='';
+const post=(u)=>fetch(u,{method:'POST'}).then((r)=>r.json());
+const frames=()=>fr.forEach((f,k)=>{f.src='http://localhost:'+(${PORT}+k)+'/app?v='+Date.now()+(SC[I.scene].flip?'&flip':'')});
+function draw(){
+  const b=(t,on,d)=>'<button class="'+(on?'on':'')+'" aria-pressed="'+on+'" '+d+'>'+t+'</button>';
+  $('#gr').innerHTML=[...new Set(SC.map((s)=>s.g))].map((g)=>b(g,g===G,'data-g="'+g+'"')).join('');
+  $('#sc').innerHTML=SC.map((s,k)=>s.g===G?b(s.t,k===I.scene,'data-s="'+k+'"'):'').join('');
+}
+function show(d){I=d;$('#st').textContent='지금: '+d.step;$('#ho').textContent=d.hold?'시간 멈춤':'시간 흐르는 중';$('#ho').className=d.hold?'on':'';$('#ho').hidden=$('#re').hidden=!d.quiz;document.querySelectorAll('h2 i').forEach((e,k)=>{e.textContent=d.roles[k]})}
+async function pick(k){show(await post('/demo?scene='+k));G=SC[I.scene].g;draw();frames()}
+document.onclick=(e)=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.g){G=t.dataset.g;draw()}else if(t.dataset.s)pick(t.dataset.s);else if(t.id==='r')pick(I.scene);else post('/demo?'+(t.id==='ho'?'hold='+(I.hold?0:1):'restart=1')).then(show)};
+post('/demo').then((d)=>{show(d);G=SC[d.scene].g;draw();frames()});
+setInterval(()=>post('/demo').then(show).catch(()=>{$('#st').textContent='체험 서버가 꺼져 있어요'}),1500);
+</script></html>`;
+// 요청을 하나씩 차례로 처리(장면을 바꾸는 중에 다른 요청이 끼어들지 않게)
+let line = Promise.resolve();
+const turn = (fn) => { const p = line.then(fn); line = p.catch(() => {}); return p; };
+const readBody = async (req) => { let raw = ''; for await (const c of req) raw += c; try { return JSON.parse(raw || '{}'); } catch { return {}; } };
+VIEWS.forEach((v, k) => createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost'), path = url.pathname, q = url.searchParams;
+  const send = (type, b) => { res.writeHead(200, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(b); };
+  try {
+    if (k === 0 && path === '/') return send('text/html', page());
+    if (k === 0 && path === '/demo' && req.method === 'POST') return send('application/json', JSON.stringify(await turn(async () => {
+      if (q.has('scene')) await scene(Number(q.get('scene')));
+      if (q.has('hold')) { const on = q.get('hold') === '1', g = await load(); if (on && !hold) left = Math.max(0, (g.room.tEnd[stepOf(g).key] || 0) - Date.now()); hold = on; if (!on) await setEnd(left); }
+      if (q.has('restart')) { left = msOf(stepOf(await load())); await setEnd(left); }
+      return info();
+    })));
+    if (path === '/app.js') { // 멈춤일 때는 화면의 시계도 멈추게
+      const a = 'const now = () => Date.now() + skew;', src = await readFile(new URL('./public/app.js', import.meta.url), 'utf8');
+      if (!src.includes(a)) throw new Error('app.js의 시계 코드를 찾지 못했어요');
+      return send('text/javascript', src.replace(a, 'const now = () => (V?.hold == null ? Date.now() + skew : V.hold);'));
+    }
+    if (path === '/' || path === '/app') { // 이 포트의 사람으로 들어가 게임 탭을 연 상태로. 세 화면 소리가 겹치지 않게 음악은 꺼 둠
+      const keep = { pid: who[v.i].pid, tok: who[v.i].tok, ...(v.master ? { m: '0000' } : {}) };
+      const boot = `<script>{const L=localStorage,k=${JSON.stringify(keep)};if(L.getItem('pid')!==k.pid)L.clear();Object.assign(L,k);L.setItem('bgmoff','1');const t=setInterval(()=>{const b=document.querySelector('.tabs [data-v=game]');if(!b)return;clearInterval(t);b.click();if(location.search.includes('flip'))setTimeout(()=>document.querySelector('.flip')?.click(),500)},50)}</script>`;
+      return send('text/html', (await readFile(new URL('./public/index.html', import.meta.url), 'utf8')).replace('<head>', () => '<head>' + boot));
+    }
+    if (path === '/api/state') return await turn(async () => {
+      const end = res.end.bind(res);
+      res.end = (b) => { // 멈춤이면 화면이 볼 시각을 고정해서 보냄(남은 시간 = left)
+        const d = JSON.parse(b); if (hold && d.cur?.tEnd) { d.cur.tEnd = 1e6; d.hold = 1e6 - left; } return end(JSON.stringify(d));
+      };
+      await handle(req, res);
+    });
+    if (path === '/api/act') { const body = await readBody(req); return await turn(async () => {
+      if (hold && body.a === 'ans') await setEnd(left || -1e4);
+      let r, code = 200; try { r = { ok: true, ...(await act(body, { master: body.m === '0000' })) }; } catch (e) { code = e.status || 500; r = { error: e.status ? e.message : '서버 오류가 났어요' }; if (!e.status) console.error(e); }
+      if (code === 200 && body.a === 'go') { // 마스터가 넘기면 다른 사람들은 알아서 답함
+        const g = await load(), s = stepOf(g);
+        if (s.k === 'mw' && !Object.keys(g.ans[s.key] || {}).length) { g.room.maf[s.i] = [who[MAF[s.i]].pid]; g.room.words[s.i] = MW[s.i]; await db.set('room', JSON.stringify(g.room)); }
+        await enter(1); await reply(BOTS);
+      }
+      res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8' }); res.end(JSON.stringify(r));
+    }); }
     await handle(req, res);
   } catch (e) { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }
 }).listen(PORT + k, '127.0.0.1', () => { if (!k) console.log(`체험 화면: http://localhost:${PORT} (마스터 비밀번호 0000)`); }));
