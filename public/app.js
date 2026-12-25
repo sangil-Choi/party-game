@@ -30,12 +30,13 @@ async function load(force) {
   V = d;
   refresh(force);
 }
-async function act(body) {
+// soft: 입력하는 중이면 화면을 다시 그리지 않아요(적던 칸이 닫히지 않게)
+async function act(body, soft) {
   try {
     const r = await fetch('/api/act', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pid: ID.pid, tok: ID.tok, m: ID.m, ...body }) });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || '잠시 후 다시 해 주세요');
-    await load(true);
+    await load(!soft);
     return d;
   } catch (e) {
     toast(e.message);
@@ -68,7 +69,7 @@ const cur = () => V.steps[V.step];
 const C = () => V.cur;
 const mine = (s) => String(s || '').replace('{f}의', '나의').replace('{f}이(가)', '내가');
 const gift = (id) => { const p = P(id); return [p.gift || '비밀 선물', p.desc || '', p.icon || 'gift']; };
-const SC = (id) => V.scores[id] || [0, 0];
+const SC = (id) => V.scores[id] || [0, 0, 0];
 const tot = (id) => SC(id).reduce((a, b) => a + b, 0);
 const pos = (id) => 1 + IDS().filter((x) => tot(x) > tot(id)).length;
 const now = () => Date.now() + skew;
@@ -145,7 +146,7 @@ function stage(st) {
       return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="${ocls(c.opts)}">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${cols(c.opts)[j]}"><span class="ct">${c.counts[j]}명${c.opts.length === 3 && j === c.a ? ' · 거짓말!' : ''}</span>${esc(x)}</div>`).join('')}</div>${play && me !== w ? `<div class="prz" style="text-align:center">${c.my === c.a ? `정답! +1점` : c.my != null ? '아쉬워요. 다음 문제에서 만회해요' : '시간 안에 못 골랐어요'}</div>` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +1점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
     }
     case 'score':
-      return `${hd}<h2>${st.r === 2 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
+      return `${hd}<h2>Round ${st.r} 점수 공개</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
     case 'mw': {
       const g = st.i;
       return `${hd}<h2>내 단어를 확인하세요</h2><p class="sub">한 명만 살짝 다른 단어를 받았어요. 그게 나일 수도 있어요.</p><div class="box"><b>단어를 확인했으면 그 자리에서 돌아가며 설명해요</b><div class="sub">한 사람씩 한 문장, 총 두 바퀴</div></div>${!play ? '<div class="prz">각자 휴대폰에서 단어를 확인해 주세요</div>' : `<div class="flip${U.flip[g] ? ' on' : ''}" data-a="flip" data-v="${g}" role="button" tabindex="0" aria-label="눌러서 내 단어 확인"><div class="in"><div class="f"><div><div class="word">?</div><p>눌러서 확인</p></div></div><div class="bk"><div><p style="font-size:14px;font-weight:700">내 단어</p><div class="word">${esc(c.word)}</div><p style="font-size:14px">다른 사람에게 보여주지 마세요</p></div></div></div></div>`}`;
@@ -158,6 +159,8 @@ function stage(st) {
       <div class="prz">${maf.map((m) => `${esc(nm(m))}: ${c.votes[m] || 0}표 → ${!c.caught ? '안 들켜서 +2점' : c.guess ? '들켰지만 단어를 맞혀서 +1점' : '들켰어요'}`).join('<br>')}${play && !maf.includes(me) ? `<br>${hit ? '나는 마피아를 맞혔어요 → +1점' : c.my ? '나는 못 맞혔어요' : '나는 지목하지 않았어요'}` : ''}</div>${isM() && c.caught ? `<button class="chip" style="margin-top:10px" data-a="guess" data-v="${c.guess ? 0 : 1}">판정 바꾸기 · ${c.guess ? '틀렸어요로' : '맞혔어요로'}</button>` : ''}`}
       <h3 style="margin-top:22px">받은 표</h3><div class="list">${vs.map(([id, k]) => `<div class="rr${id === me ? ' me' : ''}"><span></span>${av(id)}<div><b>${nmr(id)}</b>${maf.includes(id) ? ' <span class="tag b">마피아</span>' : ''}<div class="bar"><i style="width:${(k / Math.max(1, n)) * 100}%;${maf.includes(id) ? 'background:var(--blue)' : ''}"></i></div></div><b>${k}표</b></div>`).join('')}</div>`;
     }
+    case 'off':
+      return `${hd}<h2>이제 폰은 내려놓고<br>다 같이 놀아요!</h2><p class="sub">게임에서 얻은 점수는 총점에 더해져요</p>${isM() ? offForm() : `<p class="note">마스터가 점수를 입력하면 여기에 바로 보여요</p>${board(3)}`}`;
     case 'final': {
       const r = V.rank, last = r[r.length - 1];
       if (r.length < 3) return `${hd}<h2>최종 순위</h2>${board()}`;
@@ -182,7 +185,7 @@ function nextLabel(st) {
   const nx = V.steps[V.step + 1];
   if (!nx) return '끝';
   if (st.k === 'ready') return '게임 시작';
-  return ({ intro: '선물 소개', rules: '규칙 안내', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mv: '지목 시작', mr: '결과 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
+  return ({ intro: '선물 소개', rules: '규칙 안내', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mv: '지목 시작', mr: '결과 공개', off: '오프라인 게임', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
 }
 function mbar() {
   const st = cur();
@@ -203,7 +206,7 @@ function home() {
 }
 function gameTab() {
   const st = cur();
-  return `<div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">게임</h2><button class="chip" data-a="how">진행 방법</button></div><div class="rounds">${[1, 2].map((r) => `<span class="tag${r === st.r ? ' y' : ''}" style="${r < st.r ? 'opacity:.45' : ''}">${r === st.r ? '진행 중 · ' : ''}${RN[r]}</span>`).join('')}</div>${ID.host ? '<p class="note" style="margin-top:8px">진행자 화면이에요. 답은 각자 폰에서 골라요.</p>' : ''}<div class="cols g"><div>${stage(st)}</div><aside class="side"><h3>실시간 순위</h3>${board()}</aside></div>`;
+  return `<div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">게임</h2><button class="chip" data-a="how">진행 방법</button></div><div class="rounds">${[1, 2, 3].map((r) => `<span class="tag${r === st.r ? ' y' : ''}" style="${r < st.r ? 'opacity:.45' : ''}">${r === st.r ? '진행 중 · ' : ''}${RN[r]}</span>`).join('')}</div>${ID.host ? '<p class="note" style="margin-top:8px">진행자 화면이에요. 답은 각자 폰에서 골라요.</p>' : ''}<div class="cols g"><div>${stage(st)}</div><aside class="side"><h3>실시간 순위</h3>${board()}</aside></div>`;
 }
 function comment(p) {
   if (IDS().every((id) => tot(id) === 0)) return '🎄 아직 다들 0점! 첫 문제부터 달려 보자 🏃';
@@ -214,9 +217,9 @@ function comment(p) {
 }
 function rankTab() {
   const st = cur(), me = ME(), p = SC(me), ps = pos(me);
-  const ph = [1, 2].map((r) => { const all = V.steps.filter((s) => s.r === r), d = all.filter((s) => V.steps.indexOf(s) <= V.step).length; return `<div><i><b style="width:${all.length ? (d / all.length) * 100 : 0}%"></b></i><span>R${r} ${['퀴즈', '마피아'][r - 1]}</span></div>`; }).join('');
+  const ph = [1, 2, 3].map((r) => { const all = V.steps.filter((s) => s.r === r), d = all.filter((s) => V.steps.indexOf(s) <= V.step).length; return `<div><i><b style="width:${all.length ? (d / all.length) * 100 : 0}%"></b></i><span>R${r} ${['퀴즈', '마피아', '오프라인'][r - 1]}</span></div>`; }).join('');
   return `<h2 style="margin-top:8px">순위</h2><div class="cols"><div>
-  ${inGame() ? `<div class="box" style="background:linear-gradient(135deg,#b8302b,#7a1f2b);color:#fff"><div style="font-size:14px;opacity:.85">내 현재 순위</div><div class="row" style="align-items:baseline;gap:12px;margin-top:6px"><span class="big">${ps}위</span><b style="font-size:22px">${tot(me)}점</b></div><div style="font-size:14px;margin-top:8px;opacity:.9">퀴즈 ${p[0]} · 마피아 ${p[1]}</div><div class="cmt">${comment(ps)}</div></div>` : ''}
+  ${inGame() ? `<div class="box" style="background:linear-gradient(135deg,#b8302b,#7a1f2b);color:#fff"><div style="font-size:14px;opacity:.85">내 현재 순위</div><div class="row" style="align-items:baseline;gap:12px;margin-top:6px"><span class="big">${ps}위</span><b style="font-size:22px">${tot(me)}점</b></div><div style="font-size:14px;margin-top:8px;opacity:.9">퀴즈 ${p[0]} · 마피아 ${p[1]} · 오프라인 ${p[2]}</div><div class="cmt">${comment(ps)}</div></div>` : ''}
   <div class="box"><div class="sub">지금 진행 중</div><b>${esc(st.t)}</b><div class="phase">${ph}</div></div>
   </div><div><h3 style="margin-top:24px">전체 순위</h3>${board()}</div></div>`;
 }
@@ -397,6 +400,37 @@ async function saveForm2(extra) {
   }
   await act({ a: 'profile', set: { ...f, bo: V.me?.bqOpts?.[f.ba], ...extra } });
 }
+// 오프라인 게임 점수(마스터). U.off에는 아직 저장 안 된 값만 두고, 잠깐 기다렸다가 한꺼번에 저장해요
+U.off = {};
+let offT = 0, offP = null;
+const offV = (id) => U.off[id] ?? SC(id)[2];
+const offMsg = () => (Object.keys(U.off).length ? '저장하는 중…' : '적는 대로 저장돼요. 언제든 고칠 수 있어요');
+function offForm() {
+  return `<h3 style="margin-top:20px">점수 입력</h3><p class="sub" id="offmsg">${offMsg()}</p><div class="list">${IDS().map((id) => `<div class="rr off">${av(id, 32)}<div><b>${nmr(id)}</b><div class="sub">총 <span id="ot-${id}">${tot(id) - SC(id)[2] + offV(id)}</span>점</div></div><div class="stp"><button data-a="offadd" data-v="${id}:-1" aria-label="${esc(nm(id))} 1점 빼기">−</button><input inputmode="numeric" pattern="[0-9]*" maxlength="3" data-off="${id}" value="${offV(id)}" aria-label="${esc(nm(id))} 점수" autocomplete="off"><button data-a="offadd" data-v="${id}:1" aria-label="${esc(nm(id))} 1점 더하기">+</button></div></div>`).join('')}</div>`;
+}
+function offSet(id, n) {
+  U.off[id] = Math.min(999, Math.max(0, n));
+  const t = document.getElementById('ot-' + id), m = document.getElementById('offmsg');
+  if (t) t.textContent = tot(id) - SC(id)[2] + U.off[id];
+  if (m) m.textContent = offMsg();
+  clearTimeout(offT); offT = setTimeout(() => quiet(offSave()), 400);
+}
+async function offSave() {
+  clearTimeout(offT);
+  if (offP) await offP.catch(() => {}); // 앞의 저장이 끝난 뒤에 보내서 순서가 안 뒤바뀌게
+  const set = Object.fromEntries(Object.entries(U.off).filter(([id]) => IDS().includes(id)));
+  if (!Object.keys(set).length) return;
+  offP = act({ a: 'off', set }, true);
+  // 인터넷이 잠깐 끊겨 저장이 안 되면 3초 뒤에 다시 보내요
+  try { await offP; } catch (e) { offT = setTimeout(() => quiet(offSave()), 3000); throw e; } finally { offP = null; }
+  for (const id in set) if (U.off[id] === set[id]) delete U.off[id];
+  const m = document.getElementById('offmsg'); if (m) m.textContent = offMsg();
+}
+document.addEventListener('input', (e) => {
+  const id = e.target.dataset?.off; if (!id) return;
+  const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v;
+  offSet(id, Number(v));
+});
 const step = (to, force) => quiet(act({ a: 'go', to, force }).then(() => { U.tab = 'game'; window.scrollTo(0, 0); render(); }));
 // 마스터 권한을 켠 참가자는 제시어를 알 수 있으니 마피아 후보에서 자동으로 뺌(열쇠 화면에서 되돌릴 수 있음)
 const noMafiaMe = () => { if (isM() && V.me?.done && !V.nomaf.includes(ME())) quiet(act({ a: 'nomaf', id: ME(), on: true })); };
@@ -413,7 +447,18 @@ const ACT = {
     el.classList.add('open'); U.invAt = t; U.invT = setTimeout(go, 3600);
   },
   tab(v) { U.tab = v; render(); window.scrollTo(0, 0); },
-  next() { step(V.step + 1); },
+  next() {
+    if (cur().k !== 'off') { step(V.step + 1); return; }
+    // 점수를 다 저장한 뒤에 넘어가고, 빠뜨린 사람이 있으면 한 번 물어봐요
+    quiet(offSave().then(() => {
+      const left = IDS().filter((id) => !C().entered?.includes(id));
+      if (!left.length || confirm(`아직 점수를 입력하지 않은 사람: ${left.map(nm).join(', ')}\n0점으로 두고 최종 순위로 넘어갈까요?`)) step(V.step + 1);
+    }));
+  },
+  offadd(v) {
+    const [id, d] = v.split(':'); offSet(id, offV(id) + +d);
+    const i = document.querySelector(`[data-off="${id}"]`); if (i) i.value = U.off[id];
+  },
   prev() { step(V.step - 1); },
   force() { if (confirm('준비 안 한 사람이 있어요. 그래도 시작할까요?')) step(V.step + 1, true); },
   ans(v) { const c = C(); c.my = +v; render(); quiet(act({ a: 'ans', v: +v })); },
@@ -494,6 +539,7 @@ document.addEventListener('click', (e) => {
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.id === 'mc') { ACT.unlock(); return; }
+  if (e.key === 'Enter' && e.target.dataset?.off) { e.target.blur(); return; }
   const o = e.target.closest?.('.o.mine');
   if (o && /^Arrow/.test(e.key)) {
     e.preventDefault();

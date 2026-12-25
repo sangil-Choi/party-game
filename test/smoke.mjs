@@ -51,7 +51,8 @@ assert.equal(S.filter((s) => s.k === 'ready').length, 1, '준비 완료는 한 �
 assert.deepEqual(S.filter((s) => s.k === 'rules').map((s) => s.r), [1, 2]);
 assert.equal(new Set(people.map((p) => g.players[p.pid].bq)).size, 7, '밸런스 질문도 겹치지 않게 배정');
 assert.equal(view(g, { pid: people[0].pid }).players[people[1].pid].ba, undefined, '남의 밸런스 답은 안 보냄');
-assert.equal(S.filter((s) => s.k === 'mv').length, 2);
+assert.equal(S.filter((s) => s.k === 'mv').length, 3);
+assert.deepEqual(S.slice(-5).map((s) => s.k + s.r), ['score2', 'off3', 'final4', 'gift4', 'tree4'], '마피아 다음에 오프라인 게임, 그다음 최종 순위');
 // 마피아 들킴 판정: 최다 득표와 동점이면 들킴, 더 많이 받은 사람이 있거나 0표면 안 들킴
 const votes = (...v) => Object.fromEntries(v.map((x, i) => [i, { v: x }]));
 assert.equal(caught(votes('m', 'm', 'x'), 'm'), true);
@@ -84,7 +85,7 @@ for (let idx = 0; idx < S.length; idx++) {
   }
   if (st.k === 'mw') {
     const w = g.room.words[st.i]; drawn.push(w);
-    assert.deepEqual([...w].sort(), [['화장실', '노래방'], ['다이어트', '이별']][st.i].sort(), '판 순서대로 정해진 제시어');
+    assert.deepEqual([...w].sort(), [['화장실', '노래방'], ['다이어트', '이별'], ['군대', '수학여행']][st.i].sort(), '판 순서대로 정해진 제시어');
     // 이전으로 갔다가 돌아와도 뽑힌 제시어는 그대로
     await act({ a: 'go', to: g.room.step - 1 }, M); await act({ a: 'go', to: g.room.step }, M);
     assert.deepEqual((await load()).room.words[st.i], w);
@@ -95,7 +96,7 @@ for (let idx = 0; idx < S.length; idx++) {
     const maf = g.room.maf[st.i]; assert.deepEqual(maf, [people[6].pid], '제외한 사람은 마피아로 안 뽑힘');
     const v0 = view(g, { pid: maf[0] }), other = people.find((p) => !maf.includes(p.pid));
     assert.notEqual(v0.cur.word, view(g, { pid: other.pid }).cur.word);
-    // 1판: 모두 마피아를 지목. 2판: 한 명만 마피아를 지목하고 나머지는 그 사람을 지목
+    // 1판: 모두 마피아를 지목. 2판과 3판: 한 명만 마피아를 지목하고 나머지는 그 사람을 지목
     for (const p of people) await as(p, st.i === 0 ? (p.pid === maf[0] ? other.pid : maf[0]) : (p.pid === other.pid ? maf[0] : other.pid));
     await assert.rejects(as(people[0], people[0].pid), /지목/);
   }
@@ -116,7 +117,20 @@ for (let idx = 0; idx < S.length; idx++) {
       await assert.rejects(act({ a: 'guess', ok: true }, M), /단계가 아니/);
     }
   }
+  if (st.k === 'off') {
+    const off = (set, who = M) => act({ a: 'off', set }, who);
+    await assert.rejects(off({ [people[0].pid]: 5 }, U), /마스터/, '마스터만 점수 입력');
+    for (const n of [-1, 1.5, 1000, '3', null]) await assert.rejects(off({ [people[0].pid]: n }), /0부터/);
+    await assert.rejects(off({ nobody: 1 }), /없는 참가자/);
+    assert.deepEqual(view(await load(), {}).cur.entered, []);
+    await off({ [people[4].pid]: 30, [people[5].pid]: 7 }); await off({ [people[5].pid]: 0 }); await off({ [people[5].pid]: 0 });
+    const v = view(await load(), {});
+    assert.deepEqual(people.map((p) => v.scores[p.pid][2]), [0, 0, 0, 0, 30, 0, 0], '고친 값이 최종 값');
+    assert.deepEqual([...v.cur.entered].sort(), [people[4].pid, people[5].pid].sort(), '0점도 입력한 것으로 봄');
+    assert.equal(v.rank[0], people[4].pid, '순위에 바로 반영');
+  }
   if (st.k === 'gift') {
+    assert.equal(view(g, {}).cur.order[0], people[4].pid, '선물 고르는 순서에도 반영');
     for (let k = 0; k < 7; k++) {
       const v = view(await load(), {});
       const picker = people.find((p) => p.pid === v.cur.picker);
@@ -137,9 +151,9 @@ assert.equal(v.cur && v.steps[v.step].k, 'tree');
 const sc = v.scores;
 // R1: 0~3번은 내 문제를 뺀 18개를 모두 맞혀 18점, 4~6번은 모두 틀려 0점
 assert.deepEqual(people.map((p) => sc[p.pid][0]), [18, 18, 18, 18, 0, 0, 0]);
-// R2: 1판은 맞힌 6명 +1점과 단어를 맞힌 마피아 +1점, 2판은 맞힌 1명 +1점과 안 들킨 마피아 +2점 → 10점
+// R2: 1판은 맞힌 6명 +1점과 단어를 맞힌 마피아 +1점, 2판과 3판은 맞힌 1명 +1점과 안 들킨 마피아 +2점씩 → 13점
 const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);
-assert.equal(total2, 10);
-assert.equal(new Set(drawn.flat()).size, 4, '두 판의 제시어가 겹치지 않음');
+assert.equal(total2, 13);
+assert.equal(new Set(drawn.flat()).size, 6, '세 판의 제시어가 겹치지 않음');
 assert.equal(v.review.length, 7);
 console.log('통과: 단계', v.steps.length, '· 점수', Object.values(sc).map((s) => s.join('/')).join(' '));

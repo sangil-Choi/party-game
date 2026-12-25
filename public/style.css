@@ -128,6 +128,10 @@ body.wide .opts.one .opt{min-height:62px;padding:10px 16px;font-size:22px}
 .rr .rk{font-weight:800;text-align:center}
 .bar{height:6px;background:var(--soft);border-radius:9px;overflow:hidden;margin-top:5px}
 .bar i{display:block;height:100%;background:var(--yel);border-radius:9px;transition:width .6s}
+.rr.off{grid-template-columns:32px minmax(0,1fr) auto}
+.stp{display:flex;align-items:center;gap:4px}
+.stp button{width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:12px;background:var(--soft);font-size:22px;font-weight:800;touch-action:manipulation}
+.stp input{width:52px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-align:center;font-size:18px;font-weight:800;padding:0}
 .rr.me{outline:2px solid var(--yel)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border-radius:99px;padding:3px 9px;background:var(--soft);color:var(--sub);font-style:normal}
 .tag.y{background:var(--yel);color:#121216}.tag.p{background:var(--pink);color:#fff}.tag.b{background:var(--blue);color:#fff}.tag.k{background:var(--ink);color:var(--bg)}
