@@ -154,14 +154,10 @@ function stage(st) {
       return `${hd}<h2>${st.r === 2 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
     case 'mw': {
       const g = st.i;
-      return `${hd}<h2>내 단어를 확인하세요</h2><p class="sub">한 명만 살짝 다른 단어를 받았어요. 그게 나일 수도 있어요.</p>${!play ? '<div class="prz">각자 휴대폰에서 단어를 확인해 주세요</div>' : `<div class="flip${U.flip[g] ? ' on' : ''}" data-a="flip" data-v="${g}" role="button" tabindex="0" aria-label="눌러서 내 단어 확인"><div class="in"><div class="f"><div><div class="word">?</div><p>눌러서 확인</p></div></div><div class="bk"><div><p style="font-size:14px;font-weight:700">내 단어</p><div class="word">${esc(c.word)}</div><p style="font-size:14px">다른 사람에게 보여주지 마세요</p></div></div></div></div>`}`;
-    }
-    case 'mt': {
-      const g = st.i, all = c.order.concat(c.order), idx = c.talk, L = c.order.length;
-      return `${hd}<h2>돌아가며 설명해요</h2><p class="sub">한 사람씩 한 문장, 총 두 바퀴</p>${idx < all.length ? `<div class="box row" style="gap:14px">${av(all[idx], 56)}<div><div class="sub">지금 설명할 차례 · ${idx < L ? 1 : 2}바퀴째</div><div style="font-size:28px;font-weight:900">${esc(nm(all[idx]))}</div><div class="sub">${esc(rn(all[idx]))}</div></div></div>` : '<div class="prz">설명 끝! 이제 범인을 지목해요</div>'}<div class="row wrap" style="margin-top:14px">${all.map((id, j) => `<span class="tag${j === idx ? ' k' : ''}" style="${j < idx ? 'opacity:.4' : ''}">${esc(nm(id))}</span>`).join('')}</div>${isM() && idx < all.length ? `<button class="btn" style="margin-top:14px" data-a="talk" data-v="${g}">다음 사람</button>` : ''}${play ? `<details class="box"><summary style="cursor:pointer;font-weight:700">내 단어 다시 보기</summary><div class="word" style="margin-top:10px">${esc(c.word)}</div></details>` : ''}`;
+      return `${hd}<h2>내 단어를 확인하세요</h2><p class="sub">한 명만 살짝 다른 단어를 받았어요. 그게 나일 수도 있어요.</p><div class="box"><b>단어를 확인했으면 그 자리에서 돌아가며 설명해요</b><div class="sub">한 사람씩 한 문장, 총 두 바퀴</div></div>${!play ? '<div class="prz">각자 휴대폰에서 단어를 확인해 주세요</div>' : `<div class="flip${U.flip[g] ? ' on' : ''}" data-a="flip" data-v="${g}" role="button" tabindex="0" aria-label="눌러서 내 단어 확인"><div class="in"><div class="f"><div><div class="word">?</div><p>눌러서 확인</p></div></div><div class="bk"><div><p style="font-size:14px;font-weight:700">내 단어</p><div class="word">${esc(c.word)}</div><p style="font-size:14px">다른 사람에게 보여주지 마세요</p></div></div></div></div>`}`;
     }
     case 'mv':
-      return `${hd}<h2>다른 단어를 받은 사람은?</h2><p class="sub">마피아는 한 명이에요 · 투표 ${c.voted}/${n}</p><div class="grid4">${IDS().filter((id) => id !== me).map((id) => `<button class="pp${c.my === id ? ' sel' : ''}" data-a="vote" data-v="${id}" ${play ? '' : 'disabled'}>${av(id, 44)}<span>${nmr(id)}</span></button>`).join('')}</div>${play ? `<p class="note">${c.my ? `${esc(nm(c.my))} 지목 완료 · 바꾸려면 다른 사람을 누르세요` : '의심 가는 사람 한 명을 눌러 주세요'}</p>` : ''}`;
+      return `${hd}<h2>다른 단어를 받은 사람은?</h2><p class="sub">마피아는 한 명이에요 · 투표 ${c.voted}/${n}</p><div class="grid4">${IDS().filter((id) => id !== me).map((id) => `<button class="pp${c.my === id ? ' sel' : ''}" data-a="vote" data-v="${id}" ${play ? '' : 'disabled'}>${av(id, 44)}<span>${nmr(id)}</span></button>`).join('')}</div>${play ? `<p class="note">${c.my ? `${esc(nm(c.my))} 지목 완료 · 바꾸려면 다른 사람을 누르세요` : '의심 가는 사람 한 명을 눌러 주세요'}</p><button class="btn ghost" style="margin-top:8px" data-a="peek" data-v="${st.key}" aria-pressed="${U.peek === st.key}">${U.peek === st.key ? `내 단어: ${esc(c.word)} · 숨기기` : '내 단어 다시 보기'}</button>` : ''}`;
     case 'mr': {
       const maf = c.maf, vs = IDS().map((id) => [id, c.votes[id] || 0]).sort((a, b) => b[1] - a[1]), hit = maf.includes(c.my);
       return `${hd}<h2>마피아는 ${maf.map((m) => esc(nm(m))).join(', ')}${maf.includes(me) ? '<br>나도 마피아였어요!' : ''}</h2><div class="row" style="gap:10px;margin-top:14px;align-items:stretch"><div class="box" style="flex:1;margin:0;text-align:center"><div class="sub">시민 단어</div><div class="word" style="font-size:40px">${esc(c.words[0])}</div></div><div class="box" style="flex:1;margin:0;text-align:center;background:var(--blue);color:#fff"><div style="font-size:14px">마피아 단어</div><div class="word" style="font-size:40px">${esc(c.words[1])}</div></div></div>
@@ -192,7 +188,7 @@ function nextLabel(st) {
   const nx = V.steps[V.step + 1];
   if (!nx) return '끝';
   if (st.k === 'ready') return '게임 시작';
-  return ({ intro: '선물 소개', rules: '규칙 안내', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mt: '설명 시작', mv: '지목 시작', mr: '결과 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
+  return ({ intro: '선물 소개', rules: '규칙 안내', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mv: '지목 시작', mr: '결과 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
 }
 function mbar() {
   const st = cur();
@@ -401,7 +397,7 @@ const ACT = {
   vote(v) { C().my = v; render(); quiet(act({ a: 'ans', v })); },
   rdy() { quiet(act({ a: 'ready' })); },
   flip(v, b) { U.flip[v] = !U.flip[v]; b.classList.toggle('on', U.flip[v]); },
-  talk(v) { quiet(act({ a: 'talk', i: +v })); },
+  peek(v) { U.peek = U.peek === v ? null : v; render(); },
   dk(v) {
     const [n, d] = v.split(':');
     if (n === 'intro') { if (isM()) quiet(act({ a: 'deck', d: +d })); return; }

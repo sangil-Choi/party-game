@@ -68,6 +68,8 @@ for (let idx = 0; idx < S.length; idx++) {
     }
   }
   if (st.k === 'mv') {
+    assert.equal(S[g.room.step - 1].k, 'mw', '설명 화면 없이 단어 확인 다음 바로 지목');
+    assert.ok(view(g, { pid: people[0].pid }).cur.word, '지목 화면에서도 내 단어를 다시 볼 수 있음');
     const maf = g.room.maf[st.i]; assert.equal(maf.length, 1);
     const v0 = view(g, { pid: maf[0] }), other = people.find((p) => !maf.includes(p.pid));
     assert.notEqual(v0.cur.word, view(g, { pid: other.pid }).cur.word);
