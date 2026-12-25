@@ -306,9 +306,17 @@ function sheet() {
 
 // ---------- 그리기 ----------
 const inApp = () => ID.host || (V.me?.done && !U.edit);
+// 맨 처음 화면: 초대장. 아직 입장을 시작하지 않은 사람에게만 보여요(게임 중 새로고침하면 안 나와요).
+const invited = () => ID.pid || ID.host || U.opened;
+const invite = () => `<button class="inv" data-a="invite" aria-label="크리스마스 홈파티 초대장 열기">
+  <span class="inv-h"><small>Merry Christmas</small><b>크리스마스<br>홈파티</b></span>
+  <span class="env"><i class="e-back"></i><span class="e-card"><small>INVITATION</small><b>크리스마스 홈파티에<br>초대합니다</b><span>즐겁게 게임하고, 선물도 교환해요</span></span><i class="e-front"></i><i class="e-flap"></i><i class="e-seal"><svg viewBox="-20 -20 40 40" aria-hidden="true"><polygon points="${star5(13, 5.5)}" fill="#fff6cf"/></svg></i></span>
+  <span class="inv-t">초대장을 눌러 열어 보세요</span></button>`;
 function render() {
   if (!V) return;
-  if (!inApp()) app.innerHTML = onb();
+  // 초대장은 한 번만 그려요. 다시 그리면 열리는 움직임이 처음으로 돌아가요.
+  if (!invited()) { if (!app.querySelector('.inv')) app.innerHTML = invite(); }
+  else if (!inApp()) app.innerHTML = onb();
   else app.innerHTML = top() + (U.wide ? tabs() : '') + (U.tab === 'home' ? home() : U.tab === 'game' ? gameTab() : rankTab()) + (U.wide ? '' : tabs()) + mbar();
   document.body.classList.toggle('wide', U.wide && inApp());
   sheetEl.innerHTML = U.sheet ? sheet() : '';
@@ -391,6 +399,12 @@ const ACT = {
   bgmon() { bgmOff = false; bgm(true); render(); },
   bgmoff() { bgmOff = true; bgmOn = false; bgmEl.querySelector('iframe')?.remove(); render(); },
   noop() {},
+  invite(v, b) {
+    if (b.classList.contains('open')) return;
+    b.classList.add('open');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => { U.opened = true; render(); window.scrollTo(0, 0); }, calm ? 1200 : 2900);
+  },
   tab(v) { U.tab = v; render(); window.scrollTo(0, 0); },
   next() { step(V.step + 1); },
   prev() { step(V.step - 1); },
