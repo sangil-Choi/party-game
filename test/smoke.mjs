@@ -11,7 +11,7 @@ const people = [];
 for (let i = 0; i < 7; i++) {
   const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i });
   people.push({ pid, tok });
-  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, ma: '답' + i, ba: i % 2, bo: BQ[i][i % 2], ...(i === 5 ? {} : { br: '비밀이유' + i }), done: true } });
+  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, ma: '답' + i, mo: MQ[i].me, ba: i % 2, bo: BQ[i][i % 2], ...(i === 5 ? {} : { br: '비밀이유' + i }), done: true } });
 }
 // 남의 토큰으로는 못 바꿈
 await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: 'x', set: { name: 'hack' } }), /다시 입장/);
@@ -20,6 +20,18 @@ const old = (bq) => parse({ 'p:x': JSON.stringify({ id: 'x', bq, ba: 1, done: tr
 for (const [bq, q] of [[0, '평생 양치 안 하기'], [3, '10억 받고 백수']]) { const p = old(bq); assert.equal(BQ[p.bq][0], q); assert.equal(p.ba, 1); assert.equal(p.done, true); }
 for (const bq of [1, 2, 4, 5, 6, 7]) { const p = old(bq); assert.ok(BQ[p.bq]); assert.equal(p.ba, null); assert.equal(p.done, false); }
 assert.equal(new Set([0, 1, 2, 3, 4, 5, 6].map((bq) => old(bq).bq)).size, 7, '옮긴 뒤에도 문제가 안 겹침');
+// 퀴즈 질문도 같은 방식: 복권 질문만 답 유지
+const oldM = (mq) => parse({ 'p:x': JSON.stringify({ id: 'x', mq, ma: '옛답', done: true }) }).players.x;
+{ const p = oldM(2); assert.match(MQ[p.mq].me, /복권/); assert.equal(p.ma, '옛답'); assert.equal(p.done, true); }
+for (const mq of [0, 1, 3, 4, 5, 6]) { const p = oldM(mq); assert.equal(p.ma, ''); assert.equal(p.done, false); }
+assert.equal(new Set([0, 1, 2, 3, 4, 5, 6].map((mq) => oldM(mq).mq)).size, 7);
+for (const Q of MQ) { assert.equal(new Set(Q.pool).size, 10); assert.ok(Q.q.includes('{f}') && !Q.me.includes('{f}') && Q.pool.every((x) => x.length <= 40)); }
+// 닉네임 받침에 맞춰 이/가, 을/를
+const asks = (name, mq) => quizQ({ room: { roster: ['x'] }, players: { x: { id: 'x', name, mq, ma: '답' } }, opts: {} }, 0, 0).q;
+assert.equal(asks('산타', 3), '산타가 유튜버가 된다면, 채널 주제는?'); assert.equal(asks('쏘동남편', 3), '쏘동남편이 유튜버가 된다면, 채널 주제는?');
+assert.equal(asks('산타', 2), '산타를 화나게 하는 가장 쉬운 방법은?'); assert.equal(asks('쏘동남편', 2), '쏘동남편을 화나게 하는 가장 쉬운 방법은?');
+assert.equal(asks('Jake', 6), 'Jake이(가) 가장 자주 하는 거짓말은?'); assert.equal(asks('산타', 0), '산타의 올해 가장 돈 아까웠던 소비는?');
+await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: people[0].tok, set: { ma: '늦은 답' } }), /바뀌었어요/);
 // 열어 둔 예전 화면에서 온 답은 거절
 await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: people[0].tok, set: { ba: 0 } }), /바뀌었어요/);
 await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: people[0].tok, set: { ba: 0, bo: '평생 여름' } }), /바뀌었어요/);

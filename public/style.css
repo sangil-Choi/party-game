@@ -113,6 +113,9 @@ body.wide .wait{bottom:24px}
 .timer i{display:block;height:100%;background:var(--org);width:100%;transition:width .1s linear}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 /* 올해의 나: 문장이 길어서 한 줄에 하나씩 */
+/* 정답 화면(div)은 오른쪽 위 인원수가 긴 답을 가리지 않게 위를 비움 */
+.opts:not(.one)>div.opt{padding-top:42px}
+.opts .opt{word-break:keep-all;overflow-wrap:anywhere}
 .opts.one{grid-template-columns:1fr}
 .opt{min-height:96px;border-radius:18px;padding:14px;color:#fff;font-weight:700;font-size:17px;text-align:left;display:flex;align-items:flex-end;position:relative;transition:transform .15s,opacity .15s}
 .opt:active{transform:scale(.97)}
