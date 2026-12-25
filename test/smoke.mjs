@@ -1,21 +1,17 @@
 // 서버 규칙 점검: 메모리 저장소로 8명이 입장해서 마지막 트리 공개까지 진행합니다.
 import assert from 'node:assert/strict';
 import { act, load, view, steps, quizQ } from '../lib/game.js';
-import { NQ, MQ } from '../lib/content.js';
-import * as db from '../lib/store.js';
+import { MQ } from '../lib/content.js';
 
 const M = { master: true }, U = { master: false };
 const call = (body, who = U) => act(body, who);
 await act({ a: 'reset' }, M);
-await db.setnx('nb', 'secret1');
-await assert.rejects(call({ a: 'join', name: 'x', real: 'y', nb: 'wrong' }), /뉴비 링크/);
 
 const people = [];
 for (let i = 0; i < 8; i++) {
-  const nb = i === 7;
-  const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i, nb: nb ? 'secret1' : undefined });
-  people.push({ pid, tok, nb });
-  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, na: NQ.map((_, k) => '답' + k), ma: '서울', done: true } });
+  const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i });
+  people.push({ pid, tok });
+  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, ma: '답' + i, done: true } });
 }
 // 남의 토큰으로는 못 바꿈
 await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: 'x', set: { name: 'hack' } }), /다시 입장/);
@@ -23,21 +19,16 @@ await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: 'x', set: { n
 await assert.rejects(call({ a: 'go', to: 1 }), /마스터/);
 
 let g = await load();
-const mqs = people.filter((p) => !p.nb).map((p) => g.players[p.pid].mq);
-assert.equal(new Set(mqs).size, MQ.length, '멤버 질문 7개가 하나씩 배정');
-assert.deepEqual(mqs, MQ.map((_, i) => i), '입장 순서대로 1번 질문부터 배정');
-const nbId = people[7].pid;
-assert.equal(view(g, { pid: people[0].pid }).me.nq, null, '멤버에게는 뉴비 질문을 안 보냄');
-assert.equal(view(g, { pid: nbId }).me.nq.length, NQ.length);
-assert.equal(view(g, { pid: people[0].pid, master: true }).nbCode, 'secret1');
-assert.equal(view(g, { pid: nbId }).newbie, nbId);
+const mqs = people.map((p) => g.players[p.pid].mq);
+assert.equal(new Set(mqs).size, MQ.length, '질문 7개를 모두 사용');
+assert.deepEqual(mqs, [0, 1, 2, 3, 4, 5, 6, 0], '입장 순서대로 배정하고, 8번째는 1번 질문으로 돌아감');
 
 // 오답 보기 직접 고치기
-await act({ a: 'opts', key: 'n0', d: ['ISTJ', 'ESTP', 'ENTJ'] }, M);
+await act({ a: 'opts', key: 'm' + people[0].pid, d: ['ISTJ', 'ESTP', 'ENTJ'] }, M);
 
 const as = (p, v) => call({ a: 'ans', pid: p.pid, tok: p.tok, v });
 let S = steps(await load());
-assert.ok(S.length > 60);
+assert.equal(S.filter((s) => s.k === 'qa').length, 8, '한 사람에 한 문제');
 await assert.rejects(act({ a: 'go', to: 1 }, M), /준비/);
 for (let idx = 0; idx < S.length; idx++) {
   g = await load();
@@ -54,14 +45,13 @@ for (let idx = 0; idx < S.length; idx++) {
     }
   }
   if (st.k === 'qa') {
-    const Q = quizQ(g, st.src, st.i);
-    assert.equal(Q.opts.length, 4); assert.ok(Q.from);
-    if (st.src === 'q') { assert.equal(Q.from, nbId); assert.equal(Q.opts[Q.a], '답' + st.i); }
-    if (st.src === 'q' && st.i === 0) assert.deepEqual(Q.d, ['ISTJ', 'ESTP', 'ENTJ']);
+    const Q = quizQ(g, st.i);
+    assert.equal(Q.opts.length, 4); assert.equal(Q.from, people[st.i].pid); assert.equal(Q.opts[Q.a], '답' + st.i);
+    if (st.i === 0) assert.deepEqual(Q.d, ['ISTJ', 'ESTP', 'ENTJ']);
     assert.equal(view(g, { pid: people[0].pid }).cur.from, Q.from, '문제 주인공이 화면에 전달됨');
     for (const [k, p] of people.entries()) {
       if (p.pid === Q.from) await assert.rejects(as(p, 0), /내 문제/);
-      else await as(p, k < 4 || p.nb ? Q.a : (Q.a + 1) % 4);
+      else await as(p, k < 4 ? Q.a : (Q.a + 1) % 4);
     }
   }
   if (st.k === 'mv') {
@@ -91,13 +81,12 @@ g = await load();
 const v = view(g, { pid: people[0].pid, master: true });
 assert.equal(v.cur && v.steps[v.step].k, 'tree');
 const sc = v.scores;
-// R1: 멤버 0~3은 뉴비 문제 7개 + 내 문제를 뺀 멤버 문제 6개 = 13점, 뉴비는 멤버 문제 7개 x 2점 = 14점
-assert.deepEqual(people.slice(0, 4).map((p) => sc[p.pid][0]), [13, 13, 13, 13]);
-assert.equal(sc[nbId][0], 14);
+// R1: 0~3번은 내 문제를 뺀 7개를 모두 맞혀 7점, 4~7번은 모두 틀려 0점
+assert.deepEqual(people.map((p) => sc[p.pid][0]), [7, 7, 7, 7, 0, 0, 0, 0]);
 // R2: 판마다 마피아 maf[0]은 7표(들킴, 0점), maf[1]은 0표 → +2점
 const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);
 assert.ok(total2 > 0);
 // R3: 모두 0을 골라서 주인공 말고 7명이 매 문제 +1점 → 8문제 x 7 = 56점
 assert.equal(Object.values(sc).reduce((a, s) => a + s[2], 0), 56);
-assert.equal(v.review.length, 14);
+assert.equal(v.review.length, 8);
 console.log('통과: 단계', v.steps.length, '· 점수', Object.values(sc).map((s) => s.join('/')).join(' '));
