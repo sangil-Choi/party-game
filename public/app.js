@@ -160,7 +160,7 @@ function stage(st) {
       <h3 style="margin-top:22px">받은 표</h3><div class="list">${vs.map(([id, k]) => `<div class="rr${id === me ? ' me' : ''}"><span></span>${av(id)}<div><b>${nmr(id)}</b>${maf.includes(id) ? ' <span class="tag b">마피아</span>' : ''}<div class="bar"><i style="width:${(k / Math.max(1, n)) * 100}%;${maf.includes(id) ? 'background:var(--blue)' : ''}"></i></div></div><b>${k}표</b></div>`).join('')}</div>`;
     }
     case 'off':
-      return `${hd}<h2>이제 폰은 내려놓고<br>다 같이 놀아요!</h2><p class="sub">게임에서 얻은 점수는 총점에 더해져요</p>${isM() ? offForm() : `<p class="note">마스터가 점수를 입력하면 여기에 바로 보여요</p>${board(3)}`}`;
+      return `${hd}<h2>이제 폰은 내려놓고<br>다 같이 놀아요!</h2><p class="sub">게임마다 <b>1등 3점, 2등 1점</b>! 총점에 더해져요</p>${isM() ? offForm() : `<p class="note">마스터가 점수를 입력하면 여기에 바로 보여요</p>${board(3)}`}`;
     case 'final': {
       const r = V.rank, last = r[r.length - 1];
       if (r.length < 3) return `${hd}<h2>최종 순위</h2>${board()}`;
@@ -406,7 +406,7 @@ let offT = 0, offP = null;
 const offV = (id) => U.off[id] ?? SC(id)[2];
 const offMsg = () => (Object.keys(U.off).length ? '저장하는 중…' : '적는 대로 저장돼요. 언제든 고칠 수 있어요');
 function offForm() {
-  return `<h3 style="margin-top:20px">점수 입력</h3><p class="sub" id="offmsg">${offMsg()}</p><div class="list">${IDS().map((id) => `<div class="rr off">${av(id, 32)}<div><b>${nmr(id)}</b><div class="sub">총 <span id="ot-${id}">${tot(id) - SC(id)[2] + offV(id)}</span>점</div></div><div class="stp"><button data-a="offadd" data-v="${id}:-1" aria-label="${esc(nm(id))} 1점 빼기">−</button><input inputmode="numeric" pattern="[0-9]*" maxlength="3" data-off="${id}" value="${offV(id)}" aria-label="${esc(nm(id))} 점수" autocomplete="off"><button data-a="offadd" data-v="${id}:1" aria-label="${esc(nm(id))} 1점 더하기">+</button></div></div>`).join('')}</div>`;
+  return `<h3 style="margin-top:20px">점수 입력 <span class="sub">1등 3점 · 2등 1점</span></h3><p class="sub" id="offmsg">${offMsg()}</p><div class="list">${IDS().map((id) => `<div class="rr off">${av(id, 32)}<div><b>${nmr(id)}</b><div class="sub">총 <span id="ot-${id}">${tot(id) - SC(id)[2] + offV(id)}</span>점</div></div><div class="stp"><button data-a="offadd" data-v="${id}:-1" aria-label="${esc(nm(id))} 1점 빼기">−</button><input inputmode="numeric" pattern="[0-9]*" maxlength="3" data-off="${id}" value="${offV(id)}" aria-label="${esc(nm(id))} 점수" autocomplete="off"><button data-a="offadd" data-v="${id}:1" aria-label="${esc(nm(id))} 1점 더하기">+</button></div></div>`).join('')}</div>`;
 }
 function offSet(id, n) {
   U.off[id] = Math.min(999, Math.max(0, n));
