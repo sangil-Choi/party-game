@@ -11,7 +11,7 @@ const people = [];
 for (let i = 0; i < 7; i++) {
   const { pid, tok } = await call({ a: 'join', name: '닉' + i, real: '이름' + i });
   people.push({ pid, tok });
-  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, ma: '답' + i, ba: i % 2, bo: BQ[i][i % 2], done: true } });
+  await call({ a: 'profile', pid, tok, set: { gift: '선물' + i, desc: '설명', icon: i === 3 ? 'rich' : 'mug', tl: ['가', '나', '다'], tlLie: 2, ma: '답' + i, ba: i % 2, bo: BQ[i][i % 2], ...(i === 5 ? {} : { br: '비밀이유' + i }), done: true } });
 }
 // 남의 토큰으로는 못 바꿈
 await assert.rejects(call({ a: 'profile', pid: people[0].pid, tok: 'x', set: { name: 'hack' } }), /다시 입장/);
@@ -67,6 +67,12 @@ for (let idx = 0; idx < S.length; idx++) {
   if (st.k === 'intro') {
     await act({ a: 'deck', d: 1 }, M);
     const c = view(await load(), { pid: people[0].pid }).cur; assert.deepEqual(c, { deck: 1 }, '오프닝은 선물 소개만');
+  }
+  // 고른 이유는 밸런스 정답 화면에서만, 적은 사람 것만 보임(5번은 안 적음)
+  for (const who of [{ pid: people[(st.i || 0) + 1 > 6 ? 0 : (st.i || 0) + 1].pid }, { master: true }]) {
+    const v = view(g, who); if (v.me) delete v.me;
+    const seen = JSON.stringify(v).match(/비밀이유\d/g) || [];
+    assert.deepEqual(seen, st.k === 'qr' && st.b === 1 && st.i !== 5 ? ['비밀이유' + st.i] : [], st.t);
   }
   if (st.k === 'qa') {
     const Q = quizQ(g, st.i, st.b);

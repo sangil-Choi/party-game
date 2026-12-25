@@ -185,6 +185,9 @@ textarea.inp{min-height:84px;resize:vertical}
 .pod{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:end;gap:8px;margin-top:20px;text-align:center}
 .pod>div{display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:700}
 .pod .st{width:100%;border-radius:16px 16px 0 0;padding:12px 6px;font-weight:800;line-height:1.3}
+.why{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:14px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+body.wide .why b{font-size:24px}
+body.wide .vs.rev .opt{min-height:130px}
 .prz{background:var(--yel);color:#121216;border-radius:18px;padding:16px;margin-top:14px;font-weight:600;line-height:1.5}
 .ggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 .ggrid button{display:block}
