@@ -212,7 +212,7 @@ function home() {
 }
 function gameTab() {
   const st = cur();
-  return `<div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">게임</h2><button class="chip" data-a="how">진행 방법</button></div><div class="rounds">${RN.map((n, r) => `<span class="tag${r === st.r ? ' y' : ''}" style="${r < st.r ? 'opacity:.45' : ''}">${r === st.r ? '진행 중 · ' : ''}${n}</span>`).join('')}</div>${ID.host ? '<p class="note" style="margin-top:8px">진행자 화면이에요. 답은 각자 폰에서 골라요.</p>' : ''}<div class="cols g"><div>${stage(st)}</div><aside class="side"><h3>실시간 순위</h3>${board()}</aside></div>`;
+  return `<div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="margin:0">게임</h2><button class="chip" data-a="how">진행 방법</button></div><div class="rounds">${[1, 2].map((r) => `<span class="tag${r === st.r ? ' y' : ''}" style="${r < st.r ? 'opacity:.45' : ''}">${r === st.r ? '진행 중 · ' : ''}${RN[r]}</span>`).join('')}</div>${ID.host ? '<p class="note" style="margin-top:8px">진행자 화면이에요. 답은 각자 폰에서 골라요.</p>' : ''}<div class="cols g"><div>${stage(st)}</div><aside class="side"><h3>실시간 순위</h3>${board()}</aside></div>`;
 }
 function comment(p) {
   if (IDS().every((id) => tot(id) === 0)) return '🎄 아직 다들 0점! 첫 문제부터 달려 보자 🏃';

@@ -1,7 +1,7 @@
 // 화면에 공개돼도 되는 게임 안내. 질문과 단어는 lib/content.js(서버 전용)에 있어요.
 
 export const RL = ['오프닝', 'Round 1 · 퀴즈', 'Round 2 · 단어 마피아', '엔딩'];
-export const RN = ['오프닝', 'R1 퀴즈', 'R2 마피아', '엔딩'];
+export const RN = [null, '퀴즈', '단어 마피아']; // 게임 탭 위쪽 표시
 // 라운드마다 시작할 때 보여 주는 규칙 세 줄
 export const RULES = [
   null,
