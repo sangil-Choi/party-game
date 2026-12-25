@@ -26,6 +26,13 @@ assert.deepEqual(mqs, [0, 1, 2, 3, 4, 5, 6], '입장 순서대로 겹치지 않�
 // 오답 보기 직접 고치기
 await act({ a: 'opts', key: 'm' + people[0].pid, d: ['ISTJ', 'ESTP', 'ENTJ'] }, M);
 
+// 마피아 제외: 마스터만 지정할 수 있고, 참가자에게는 안 보임. 7명 중 6명을 빼면 남은 한 명이 매번 마피아
+await assert.rejects(call({ a: 'nomaf', id: people[0].pid, on: true }), /마스터/);
+for (const p of people.slice(0, 6)) await act({ a: 'nomaf', id: p.pid, on: true }, M);
+g = await load();
+assert.equal(view(g, { pid: people[1].pid }).nomaf, undefined);
+assert.equal(view(g, { master: true }).nomaf.length, 6);
+
 const as = (p, v) => call({ a: 'ans', pid: p.pid, tok: p.tok, v });
 let S = steps(await load());
 assert.equal(S.filter((s) => s.k === 'qa').length, 14, '한 사람에 두 문제');
@@ -70,12 +77,29 @@ for (let idx = 0; idx < S.length; idx++) {
   if (st.k === 'mv') {
     assert.equal(S[g.room.step - 1].k, 'mw', '설명 화면 없이 단어 확인 다음 바로 지목');
     assert.ok(view(g, { pid: people[0].pid }).cur.word, '지목 화면에서도 내 단어를 다시 볼 수 있음');
-    const maf = g.room.maf[st.i]; assert.equal(maf.length, 1);
+    const maf = g.room.maf[st.i]; assert.deepEqual(maf, [people[6].pid], '제외한 사람은 마피아로 안 뽑힘');
     const v0 = view(g, { pid: maf[0] }), other = people.find((p) => !maf.includes(p.pid));
     assert.notEqual(v0.cur.word, view(g, { pid: other.pid }).cur.word);
     // 1판: 모두 마피아를 지목. 2판: 한 명만 마피아를 지목하고 나머지는 그 사람을 지목
     for (const p of people) await as(p, st.i === 0 ? (p.pid === maf[0] ? other.pid : maf[0]) : (p.pid === other.pid ? maf[0] : other.pid));
     await assert.rejects(as(people[0], people[0].pid), /지목/);
+  }
+  if (st.k === 'mr') {
+    const see = async () => view(await load(), { pid: people[0].pid }).cur;
+    if (st.i === 0) {
+      // 들킴: 판정 전에는 시민 단어를 숨기고 다음으로 못 넘어감
+      let c = await see(); assert.equal(c.guessing, true); assert.equal(c.words, undefined);
+      await assert.rejects(act({ a: 'go', to: g.room.step + 1 }, M), /먼저/);
+      await assert.rejects(call({ a: 'guess', ok: true }), /마스터/);
+      await act({ a: 'guess', ok: false }, M);
+      assert.equal(view(await load(), {}).scores[people[6].pid][1], 0);
+      await act({ a: 'guess', ok: true }, M);
+      c = await see(); assert.equal(c.guessing, false); assert.equal(c.words.length, 2);
+      assert.equal(view(await load(), {}).scores[people[6].pid][1], 1);
+    } else {
+      const c = await see(); assert.equal(c.guessing, false); assert.equal(c.words.length, 2, '안 들키면 바로 공개');
+      await assert.rejects(act({ a: 'guess', ok: true }, M), /단계가 아니/);
+    }
   }
   if (st.k === 'gift') {
     for (let k = 0; k < 7; k++) {
@@ -98,8 +122,8 @@ assert.equal(v.cur && v.steps[v.step].k, 'tree');
 const sc = v.scores;
 // R1: 0~3번은 내 문제를 뺀 12개를 모두 맞혀 12점, 4~6번은 모두 틀려 0점
 assert.deepEqual(people.map((p) => sc[p.pid][0]), [12, 12, 12, 12, 0, 0, 0]);
-// R2: 1판은 들켜서 맞힌 6명만 +1점, 2판은 맞힌 1명 +1점과 안 들킨 마피아 +2점 → 9점
+// R2: 1판은 맞힌 6명 +1점과 단어를 맞힌 마피아 +1점, 2판은 맞힌 1명 +1점과 안 들킨 마피아 +2점 → 10점
 const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);
-assert.equal(total2, 9);
+assert.equal(total2, 10);
 assert.equal(v.review.length, 7);
 console.log('통과: 단계', v.steps.length, '· 점수', Object.values(sc).map((s) => s.join('/')).join(' '));

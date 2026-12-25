@@ -160,8 +160,8 @@ function stage(st) {
       return `${hd}<h2>다른 단어를 받은 사람은?</h2><p class="sub">마피아는 한 명이에요 · 투표 ${c.voted}/${n}</p><div class="grid4">${IDS().filter((id) => id !== me).map((id) => `<button class="pp${c.my === id ? ' sel' : ''}" data-a="vote" data-v="${id}" ${play ? '' : 'disabled'}>${av(id, 44)}<span>${nmr(id)}</span></button>`).join('')}</div>${play ? `<p class="note">${c.my ? `${esc(nm(c.my))} 지목 완료 · 바꾸려면 다른 사람을 누르세요` : '의심 가는 사람 한 명을 눌러 주세요'}</p><button class="btn ghost" style="margin-top:8px" data-a="peek" data-v="${st.key}" aria-pressed="${U.peek === st.key}">${U.peek === st.key ? `내 단어: ${esc(c.word)} · 숨기기` : '내 단어 다시 보기'}</button>` : ''}`;
     case 'mr': {
       const maf = c.maf, vs = IDS().map((id) => [id, c.votes[id] || 0]).sort((a, b) => b[1] - a[1]), hit = maf.includes(c.my);
-      return `${hd}<h2>마피아는 ${maf.map((m) => esc(nm(m))).join(', ')}${maf.includes(me) ? '<br>나도 마피아였어요!' : ''}</h2><div class="row" style="gap:10px;margin-top:14px;align-items:stretch"><div class="box" style="flex:1;margin:0;text-align:center"><div class="sub">시민 단어</div><div class="word" style="font-size:40px">${esc(c.words[0])}</div></div><div class="box" style="flex:1;margin:0;text-align:center;background:var(--blue);color:#fff"><div style="font-size:14px">마피아 단어</div><div class="word" style="font-size:40px">${esc(c.words[1])}</div></div></div>
-      <div class="prz">${maf.map((m) => { const k = c.votes[m] || 0; return `${esc(nm(m))}: ${k}표 → ${c.caught ? '들켰어요' : '안 들켜서 +2점'}`; }).join('<br>')}${play ? `<br>${hit ? '나는 마피아를 맞혔어요 → +1점' : c.my ? '나는 못 맞혔어요' : '나는 지목하지 않았어요'}` : ''}</div>
+      return `${hd}<h2>마피아는 ${maf.map((m) => esc(nm(m))).join(', ')}${maf.includes(me) ? '<br>나도 마피아였어요!' : ''}</h2>${c.guessing ? `<div class="prz">들켰어요! 마지막 기회<br>${maf.includes(me) ? '시민들의 단어가 뭐였을까요? 말로 맞혀 보세요' : `${maf.map((m) => esc(nm(m))).join(', ')}이(가) 시민 단어를 말로 맞히면 +1점`}</div>${isM() ? '<div class="row" style="gap:10px;margin-top:10px"><button class="btn yel" data-a="guess" data-v="1">맞혔어요</button><button class="btn ghost" data-a="guess" data-v="0">틀렸어요</button></div>' : '<p class="note">단어는 맞히기가 끝나면 공개돼요</p>'}` : `<div class="row" style="gap:10px;margin-top:14px;align-items:stretch"><div class="box" style="flex:1;margin:0;text-align:center"><div class="sub">시민 단어</div><div class="word" style="font-size:40px">${esc(c.words[0])}</div></div><div class="box" style="flex:1;margin:0;text-align:center;background:var(--blue);color:#fff"><div style="font-size:14px">마피아 단어</div><div class="word" style="font-size:40px">${esc(c.words[1])}</div></div></div>
+      <div class="prz">${maf.map((m) => `${esc(nm(m))}: ${c.votes[m] || 0}표 → ${!c.caught ? '안 들켜서 +2점' : c.guess ? '들켰지만 단어를 맞혀서 +1점' : '들켰어요'}`).join('<br>')}${play && !maf.includes(me) ? `<br>${hit ? '나는 마피아를 맞혔어요 → +1점' : c.my ? '나는 못 맞혔어요' : '나는 지목하지 않았어요'}` : ''}</div>${isM() && c.caught ? `<button class="chip" style="margin-top:10px" data-a="guess" data-v="${c.guess ? 0 : 1}">판정 바꾸기 · ${c.guess ? '틀렸어요로' : '맞혔어요로'}</button>` : ''}`}
       <h3 style="margin-top:22px">받은 표</h3><div class="list">${vs.map(([id, k]) => `<div class="rr${id === me ? ' me' : ''}"><span></span>${av(id)}<div><b>${nmr(id)}</b>${maf.includes(id) ? ' <span class="tag b">마피아</span>' : ''}<div class="bar"><i style="width:${(k / Math.max(1, n)) * 100}%;${maf.includes(id) ? 'background:var(--blue)' : ''}"></i></div></div><b>${k}표</b></div>`).join('')}</div>`;
     }
     case 'final': {
@@ -193,7 +193,7 @@ function nextLabel(st) {
 function mbar() {
   const st = cur();
   if (!isM()) return U.tab === 'game' ? `<div class="wait"><span>${st.k === 'ready' ? '준비 완료를 누르고 기다려 주세요' : '마스터가 다음으로 넘길 때까지 기다려요'}</span></div>` : '';
-  const can = V.step < V.steps.length - 1 && (st.k !== 'ready' || (IDS().length && (C().ready || []).length === IDS().length));
+  const can = V.step < V.steps.length - 1 && !C().guessing && (st.k !== 'ready' || (IDS().length && (C().ready || []).length === IDS().length));
   return `<div class="mbar"><div><button data-a="prev" ${V.step ? '' : 'disabled'}>이전</button><div class="t"><span style="opacity:.6">마스터 · ${V.step + 1}/${V.steps.length}</span><b>${esc(st.t)}</b></div><button class="go" data-a="next" ${can ? '' : 'disabled'}>${nextLabel(st)}</button></div></div>`;
 }
 function home() {
@@ -289,7 +289,7 @@ function sheet() {
     if (isM()) {
       const ps = Object.values(V.players).sort((a, b) => a.name.localeCompare(b.name));
       h = `<h2>마스터 권한이 켜져 있어요</h2><p class="sub">화면 아래 진행 바로 모두의 화면을 넘겨요.</p><h3 style="margin-top:18px">초대 링크</h3><div class="qb"><b>모두에게 보낼 링크</b><div class="sub" style="word-break:break-all">${esc(location.origin)}/</div><button class="chip" style="margin-top:8px" data-a="copy" data-v="${esc(location.origin)}/">복사</button></div><button class="btn yel" style="margin-top:16px" data-a="quiz">퀴즈 검수 (받은 답·오답 보기 확인)</button>
-      <h3 style="margin-top:20px">입장한 사람 ${ps.length}명</h3><div class="list">${ps.map((p) => `<div class="rr" style="grid-template-columns:auto minmax(0,1fr) auto">${av(p.id, 32)}<div><b>${nmr(p.id)}</b><div class="sub">${p.done ? (V.ids.includes(p.id) ? '참가 중' : '입장 완료') : '입장 작성 중'}</div></div>${V.started ? '' : `<button class="chip" data-a="kick" data-v="${p.id}">내보내기</button>`}</div>`).join('') || '<p class="sub">아직 없어요</p>'}</div>
+      <h3 style="margin-top:20px">입장한 사람 ${ps.length}명</h3><div class="list">${ps.map((p) => `<div class="rr" style="grid-template-columns:auto minmax(0,1fr) auto">${av(p.id, 32)}<div><b>${nmr(p.id)}</b><div class="sub">${p.done ? (V.ids.includes(p.id) ? '참가 중' : '입장 완료') : '입장 작성 중'}</div></div><div class="row wrap" style="gap:6px;justify-content:flex-end"><button class="chip${V.nomaf.includes(p.id) ? ' on' : ''}" data-a="nomaf" data-v="${p.id}" aria-pressed="${V.nomaf.includes(p.id)}">${V.nomaf.includes(p.id) ? '마피아 제외됨' : '마피아 제외'}</button>${V.started ? '' : `<button class="chip" data-a="kick" data-v="${p.id}">내보내기</button>`}</div></div>`).join('') || '<p class="sub">아직 없어요</p>'}</div>
       ${ID.host ? '<button class="btn ghost" style="margin-top:14px" data-a="hostout">진행자 모드 나가기</button>' : '<button class="btn ghost" style="margin-top:14px" data-a="unkey">마스터 권한 끄기</button>'}<button class="btn ghost" style="margin-top:8px" data-a="wipe">전체 초기화 (모든 기록 삭제)</button><button class="btn" style="margin-top:8px" data-a="close">닫기</button>`;
     } else if (!V.masterReady) {
       h = `<h2>마스터 비밀번호가 아직 없어요</h2><p class="sub">Vercel 환경 변수 MASTER_CODE를 설정한 뒤 다시 배포해 주세요.</p><button class="btn" style="margin-top:16px" data-a="close">닫기</button>`;
@@ -385,6 +385,8 @@ async function saveForm2(extra) {
   await act({ a: 'profile', set: { ...f, ...extra } });
 }
 const step = (to, force) => quiet(act({ a: 'go', to, force }).then(() => { U.tab = 'game'; window.scrollTo(0, 0); render(); }));
+// 마스터 권한을 켠 참가자는 제시어를 알 수 있으니 마피아 후보에서 자동으로 뺌(열쇠 화면에서 되돌릴 수 있음)
+const noMafiaMe = () => { if (isM() && V.me?.done && !V.nomaf.includes(ME())) quiet(act({ a: 'nomaf', id: ME(), on: true })); };
 const ACT = {
   bgmon() { bgmOff = false; bgm(true); render(); },
   bgmoff() { bgmOff = true; bgmOn = false; bgmEl.querySelector('iframe')?.remove(); render(); },
@@ -397,6 +399,8 @@ const ACT = {
   vote(v) { C().my = v; render(); quiet(act({ a: 'ans', v })); },
   rdy() { quiet(act({ a: 'ready' })); },
   flip(v, b) { U.flip[v] = !U.flip[v]; b.classList.toggle('on', U.flip[v]); },
+  guess(v) { quiet(act({ a: 'guess', ok: v === '1' })); },
+  nomaf(v) { quiet(act({ a: 'nomaf', id: v, on: !V.nomaf.includes(v) })); },
   peek(v) { U.peek = U.peek === v ? null : v; render(); },
   dk(v) {
     const [n, d] = v.split(':');
@@ -431,6 +435,7 @@ const ACT = {
     if (U.sheet?.host) { ID.host = true; U.tab = 'home'; }
     saveId(); U.sheet = null; U.err = '';
     await load(true);
+    noMafiaMe();
   },
   unkey() { ID.m = ''; saveId(); U.sheet = null; quiet(load(true)); },
   hostin() { U.err = ''; U.sheet = { k: 'key', host: 1 }; render(); setTimeout(() => document.getElementById('mc')?.focus(), 50); },
@@ -453,7 +458,8 @@ const ACT = {
   },
   enter() {
     for (let b = 0; b < OB_N - 1; b++) { const e = validate(b, U.f); if (e) { U.ob = b; U.err = e; render(); return; } }
-    saveForm({ done: true }).then(() => { U.edit = false; U.f = null; U.tab = 'home'; U.err = ''; render(); window.scrollTo(0, 0); }).catch((e) => { U.err = e.message; render(); });
+    const first = !U.edit;
+    saveForm({ done: true }).then(() => { if (first) noMafiaMe(); U.edit = false; U.f = null; U.tab = 'home'; U.err = ''; render(); window.scrollTo(0, 0); }).catch((e) => { U.err = e.message; render(); });
   },
 };
 document.addEventListener('click', (e) => {
