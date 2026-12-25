@@ -25,7 +25,7 @@ async function load(force) {
   if (my < seqDone) return;
   seqDone = my;
   skew = d.now - Date.now();
-  if (ID.pid && !d.me) { ID.pid = ''; ID.tok = ''; U.f = null; U.ob = 0; saveId(); }
+  if (ID.pid && !d.me) { ID.pid = ''; ID.tok = ''; U.f = null; U.fix = null; U.ob = 0; saveId(); }
   if (ID.m && !d.master) { ID.m = ''; ID.host = false; saveId(); }
   V = d;
   refresh(force);
@@ -257,13 +257,15 @@ function onb() {
   if (b === 4) { const row = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px;margin-top:8px;align-items:flex-start"><span class="sub" style="flex:none">${k}</span><b style="text-align:right">${esc(v)}</b></div>`;
     // 질문(작게)과 답(크게)을 위아래로 나눠, 글이 길어도 줄바꿈이 자연스럽게
     const qa = (n, k, v) => `<div class="rv"><div class="k">${n ? `<b class="qn">${n}</b>` : ''}<span>${esc(k)}</span></div><div class="v${v ? '' : ' empty'}">${v ? esc(v) : '아직 안 적었어요'}</div></div>`;
-    h = `<h1 style="font-size:30px">마지막으로<br>확인해 주세요</h1><p class="sub">고칠 게 있으면 "이전"을 눌러 주세요</p>
-    <h3 style="margin-top:20px">내가 준비한 선물</h3><div class="prev">${previewCard()}</div>
-    <h3 style="margin-top:20px">나</h3><div class="box" style="margin-top:8px">${row('닉네임', m.name)}${row('이름', m.real)}</div>
-    <h3 style="margin-top:20px">올해의 나</h3><div class="box" style="margin-top:8px">${qa('', '✅ 진실 1', m.tl[0])}${qa('', '✅ 진실 2', m.tl[1])}${qa('', '🤥 거짓말', m.tl[2])}</div>
-    <h3 style="margin-top:20px">나에 대한 퀴즈</h3><div class="box" style="margin-top:8px">${qa('1', mine(V.me?.mqText || ''), m.ma)}${qa('2', (V.me?.bqOpts || []).join(' / '), V.me?.bqOpts?.[m.ba] || '')}</div>`; }
+    // 항목마다 고치기 버튼: 그 입력 화면으로 바로 갔다가 여기로 돌아와요
+    const hd = (k, t) => `<div class="rvh" id="rv-${k}"><h3>${t}</h3><button class="chip" data-a="obfix" data-v="${k}" aria-label="${t} 고치기">${ico('pen')}고치기</button></div>`;
+    h = `<h1 style="font-size:30px">마지막으로<br>확인해 주세요</h1><p class="sub">고칠 게 있으면 "고치기"를 눌러 주세요</p>
+    ${hd(1, '내가 준비한 선물')}<div class="prev">${previewCard()}</div>
+    ${hd(0, '나')}<div class="box" style="margin-top:8px">${row('닉네임', m.name)}${row('이름', m.real)}</div>
+    ${hd(2, '올해의 나')}<div class="box" style="margin-top:8px">${qa('', '✅ 진실 1', m.tl[0])}${qa('', '✅ 진실 2', m.tl[1])}${qa('', '🤥 거짓말', m.tl[2])}</div>
+    ${hd(3, '나에 대한 퀴즈')}<div class="box" style="margin-top:8px">${qa('1', mine(V.me?.mqText || ''), m.ma)}${qa('2', (V.me?.bqOpts || []).join(' / '), V.me?.bqOpts?.[m.ba] || '')}</div>`; }
   const started = V.started && !U.edit;
-  return `${lights()}<div class="top"><button class="chip" data-a="obback" style="${b || U.edit ? '' : 'visibility:hidden'}">${b ? '이전' : '취소'}</button><span style="flex:1"></span>${U.edit ? '' : `<button class="chip" data-a="hostin">${ico('key')}마스터로 입장</button>`}</div><div class="prog">${Array.from({ length: OB_N }, (_, k) => `<i class="${k <= b ? 'on' : ''}"></i>`).join('')}</div>${started && b === 0 ? '<div class="prz">게임이 이미 시작됐어요. 지금 입장하면 구경만 할 수 있어요.</div>' : ''}${h}<p class="err" role="alert">${esc(U.err)}</p><button class="btn yel" data-a="${b < OB_N - 1 ? 'obnext' : 'enter'}" ${U.busy ? 'disabled' : ''}>${b < OB_N - 1 ? '다음' : U.edit ? '저장하기' : '파티에 입장할게요!'}</button>`;
+  return `${lights()}<div class="top"><button class="chip" data-a="obback" style="${b || U.edit || U.fix ? '' : 'visibility:hidden'}">${b && !U.fix ? '이전' : '취소'}</button><span style="flex:1"></span>${U.edit ? '' : `<button class="chip" data-a="hostin">${ico('key')}마스터로 입장</button>`}</div><div class="prog">${Array.from({ length: OB_N }, (_, k) => `<i class="${k <= b || U.fix ? 'on' : ''}"></i>`).join('')}</div>${started && b === 0 ? '<div class="prz">게임이 이미 시작됐어요. 지금 입장하면 구경만 할 수 있어요.</div>' : ''}${h}<p class="err" role="alert">${esc(U.err)}</p><button class="btn yel" data-a="${b < OB_N - 1 ? 'obnext' : 'enter'}" ${U.busy ? 'disabled' : ''}>${U.fix ? '고쳤어요' : b < OB_N - 1 ? '다음' : U.edit ? '저장하기' : '파티에 입장할게요!'}</button>`;
 }
 
 // ---------- 시트 ----------
@@ -383,6 +385,12 @@ function validate(b, m) {
   if (b === 3 && m.ba == null) return '2번에서 둘 중 하나를 골라 주세요';
   return '';
 }
+// 고치기를 마치면 확인 화면의 그 항목으로 돌아가요
+function fixed() {
+  const k = U.ob;
+  U.fix = null; U.ob = OB_N - 1; U.err = ''; render();
+  document.getElementById('rv-' + k)?.scrollIntoView();
+}
 async function saveForm(extra = {}) {
   if (U.busy) throw new Error('저장하는 중이에요. 잠시만요');
   U.busy = true;
@@ -469,15 +477,21 @@ const ACT = {
   copy(v) { navigator.clipboard?.writeText(v).then(() => toast('복사했어요'), () => toast('길게 눌러 직접 복사해 주세요')); },
   close() { U.sheet = null; U.err = ''; render(); },
   tv() { U.wide = !U.wide; U.wide ? LS.setItem('wide', '1') : LS.removeItem('wide'); U.sheet = null; render(); window.scrollTo(0, 0); },
-  editme() { U.f = formFromMe(); U.edit = true; U.ob = 0; U.err = ''; render(); window.scrollTo(0, 0); },
-  obback() { if (!U.ob && U.edit) { U.edit = false; U.f = null; } U.ob = Math.max(0, U.ob - 1); U.err = ''; render(); },
+  editme() { U.fix = null; U.f = formFromMe(); U.edit = true; U.ob = 0; U.err = ''; render(); window.scrollTo(0, 0); },
+  // 확인 화면에서 한 항목만 고치기. U.fix는 고치기 전 내용(취소하면 되돌림)
+  obfix(v) { U.fix = structuredClone(U.f); U.ob = +v; U.err = ''; render(); window.scrollTo(0, 0); },
+  obback() {
+    if (U.fix) { U.f = U.fix; fixed(); return; }
+    if (!U.ob && U.edit) { U.edit = false; U.f = null; } U.ob = Math.max(0, U.ob - 1); U.err = ''; render();
+  },
   obnext() {
     U.err = validate(U.ob, U.f);
     if (U.err) { render(); return; }
-    saveForm().then(() => { U.ob++; render(); window.scrollTo(0, 0); }).catch((e) => { U.err = e.message; render(); });
+    const at = U.ob; // 저장하는 사이에 취소나 이전을 눌렀으면 그대로 둠
+    saveForm().then(() => { if (U.ob !== at) return; if (U.fix) { fixed(); return; } U.ob++; render(); window.scrollTo(0, 0); }).catch((e) => { U.err = e.message; render(); });
   },
   enter() {
-    for (let b = 0; b < OB_N - 1; b++) { const e = validate(b, U.f); if (e) { U.ob = b; U.err = e; render(); return; } }
+    for (let b = 0; b < OB_N - 1; b++) { const e = validate(b, U.f); if (e) { ACT.obfix(b); U.err = e; render(); return; } }
     const first = !U.edit;
     saveForm({ done: true }).then(() => { if (first) noMafiaMe(); U.edit = false; U.f = null; U.tab = 'home'; U.err = ''; render(); window.scrollTo(0, 0); }).catch((e) => { U.err = e.message; render(); });
   },
