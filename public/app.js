@@ -327,23 +327,23 @@ function render() {
   bgm();
   tick();
 }
-// 배경 음악: 앱 내내 이어져요. 브라우저가 소리 자동 재생을 막아서 처음 화면을 누를 때 켜요.
-// 재생기는 #app 밖에 있어서 화면이 다시 그려져도 끊기지 않아요.
-const BGM = '0bhsXykXxfg', bgmEl = document.getElementById('bgm');
-let bgmOn = false, bgmOff = false;
-const bgmBtn = () => `<button class="chip" data-a="${bgmOn ? 'bgmoff' : 'bgmon'}" aria-label="${bgmOn ? '음악 끄기' : '음악 켜기'}">${bgmOn ? '🔊' : '🔇'}</button>`;
-function bgm(start) {
+// 배경 음악: 앱에 넣어 둔 음원(public/bgm.mp3)을 앱 내내 반복해요. #app 밖에 있어서 화면이 다시 그려져도 끊기지 않아요.
+// 브라우저는 화면을 누르기 전에는 소리를 막아요. 그래서 처음 누를 때(보통 초대장) 켜고, 막히면 다음에 누를 때 다시 켜요.
+const bgmEl = document.getElementById('bgm'), bgmAu = new Audio('/bgm.mp3');
+bgmAu.loop = true; bgmAu.preload = 'auto'; bgmAu.volume = 0.6;
+let bgmOff = LS.getItem('bgmoff') === '1', bgmUsed = false;
+const bgmBtn = () => { const on = !bgmAu.paused; return `<button class="chip" data-a="${on ? 'bgmoff' : 'bgmon'}" aria-label="${on ? '음악 끄기' : '음악 켜기'}">${on ? '🔊' : '🔇'}</button>`; };
+const bgmPlay = () => { if (!bgmOff && bgmAu.paused) quiet(bgmAu.play()); };
+function bgm() {
   if (!V) return;
-  if (start && !bgmOn) {
-    bgmOn = true;
-    bgmEl.insertAdjacentHTML('afterbegin', `<iframe src="https://www.youtube.com/embed/${BGM}?autoplay=1&loop=1&playlist=${BGM}&playsinline=1&controls=0&origin=${encodeURIComponent(location.origin)}" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" title="배경 음악"></iframe>`);
-  }
   // 입장 화면에는 위쪽 바가 없어서 오른쪽 아래에 버튼을 따로 둬요
-  const btn = bgmEl.querySelector('.chip'), want = inApp() ? '' : bgmBtn();
-  if (btn) btn.remove();
-  if (want) bgmEl.insertAdjacentHTML('beforeend', want);
+  bgmEl.innerHTML = inApp() ? '' : bgmBtn();
 }
-document.addEventListener('pointerdown', (e) => { if (!bgmOn && !bgmOff && !e.target.closest('[data-a=bgmon],[data-a=bgmoff]')) { bgm(true); render(); } }, true);
+// 켜지고 꺼질 때는 버튼만 바꿔요. 화면 전체를 다시 그리면 누르던 버튼이 사라져요.
+for (const t of ['play', 'pause']) bgmAu.addEventListener(t, () => { if (t === 'play') bgmUsed = true; document.querySelectorAll('[data-a=bgmon],[data-a=bgmoff]').forEach((b) => { b.outerHTML = bgmBtn(); }); });
+for (const t of ['pointerup', 'touchend', 'click', 'keyup']) document.addEventListener(t, (e) => { if (!e.target.closest?.('[data-a=bgmon],[data-a=bgmoff]')) bgmPlay(); }, true);
+// 다른 앱으로 나가면 멈추고, 돌아오면 이어서 틀어요
+document.addEventListener('visibilitychange', () => { if (document.hidden) bgmAu.pause(); else if (bgmUsed) bgmPlay(); });
 function tick() {
   if (!V || !inApp()) return;
   const st = cur();
@@ -400,8 +400,8 @@ const step = (to, force) => quiet(act({ a: 'go', to, force }).then(() => { U.tab
 // 마스터 권한을 켠 참가자는 제시어를 알 수 있으니 마피아 후보에서 자동으로 뺌(열쇠 화면에서 되돌릴 수 있음)
 const noMafiaMe = () => { if (isM() && V.me?.done && !V.nomaf.includes(ME())) quiet(act({ a: 'nomaf', id: ME(), on: true })); };
 const ACT = {
-  bgmon() { bgmOff = false; bgm(true); render(); },
-  bgmoff() { bgmOff = true; bgmOn = false; bgmEl.querySelector('iframe')?.remove(); render(); },
+  bgmon() { bgmOff = false; LS.removeItem('bgmoff'); bgmPlay(); },
+  bgmoff() { bgmOff = true; LS.setItem('bgmoff', '1'); bgmAu.pause(); },
   noop() {},
   // 첫 번째로 누르면 카드가 뒤집히고, 잠시 뒤(또는 한 번 더 누르면) 입장 화면으로
   invite() {

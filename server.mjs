@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, normalize } from 'node:path';
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon' };
 const port = Number(process.env.PORT || 4173);
 
 createServer(async (req, res) => {
@@ -25,7 +25,14 @@ createServer(async (req, res) => {
   if (path.includes('..')) return res.status(400).end();
   try {
     const body = await readFile(new URL('./public/' + path, import.meta.url));
-    res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body);
+    const head = { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' };
+    // 음악은 브라우저가 나눠서 받아 가요(아이폰은 이게 안 되면 재생하지 않음)
+    const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+    if (m && +m[1] < body.length) {
+      const from = +m[1], to = Math.min(m[2] ? +m[2] : Infinity, body.length - 1);
+      return res.writeHead(206, { ...head, 'Content-Range': `bytes ${from}-${to}/${body.length}`, 'Content-Length': to - from + 1 }).end(body.subarray(from, to + 1));
+    }
+    res.writeHead(200, { ...head, 'Content-Length': body.length }).end(body);
   } catch {
     res.writeHead(404).end('Not found');
   }

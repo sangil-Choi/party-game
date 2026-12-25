@@ -13,6 +13,7 @@
 | 위치 | 내용 |
 | --- | --- |
 | `public/` | 화면. `app.js`(화면과 조작), `art.js`(아이콘·트리 그림), `content.js`(공개해도 되는 진행 안내 문구), `style.css` |
+| `public/bgm.mp3` | 배경 음악. "Jingle Bells"(2020), 미 공군 밴드 연주, 퍼블릭 도메인 ([출처](https://commons.wikimedia.org/wiki/File:Jingle_Bells_(2020)_-_Starlifter_and_Roots_in_Blue_-_United_States_Air_Force_Band_of_Mid-America.mp3)) |
 | `api/state.js` | 지금 상태 읽기 (휴대폰이 1.5초마다 받아 감) |
 | `api/act.js` | 입장·답하기·마스터 진행 등 모든 조작 |
 | `lib/game.js` | 게임 규칙, 점수 계산, 권한 검사 |
