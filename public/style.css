@@ -60,8 +60,13 @@ body.wide .cols.g{grid-template-columns:minmax(0,1fr) 340px}
 body.wide .side{display:block;position:sticky;top:80px;margin-top:16px}
 body.wide h1{font-size:52px}
 body.wide h2{font-size:38px}
-body.wide .opt{min-height:150px;font-size:26px}
-body.wide .vs .opt{min-height:260px;font-size:30px}
+body.wide .op{min-height:56px;font-size:23px}
+body.wide h2.q{font-size:32px}
+body.wide .star{grid-template-columns:auto minmax(0,1fr) 300px;padding:10px 20px}
+body.wide .star .nm{font-size:40px}
+body.wide .star ol{grid-column:auto;margin:0}
+body.wide .star li{font-size:15px}
+body.wide .send,body.wide.mst .send{bottom:92px}
 body.wide .grid4{grid-template-columns:repeat(8,minmax(0,1fr))}
 body.wide .ggrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 body.wide .word{font-size:96px}
@@ -109,23 +114,67 @@ body.wide .wait{bottom:24px}
 .rounds{display:flex;gap:6px;overflow-x:auto;margin:12px -16px 0;padding:0 16px 4px;scrollbar-width:none}
 .rounds .tag{flex:none;padding:6px 12px;font-size:13px}
 .rd{font-size:13px;font-weight:700;color:var(--yel);margin-top:16px}
-.timer{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin:14px 0 6px}
+.timer{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin:10px 0 4px}
 .timer i{display:block;height:100%;background:var(--org);width:100%;transition:width .1s linear}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-/* 올해의 나: 문장이 길어서 한 줄에 하나씩 */
-/* 정답 화면(div)은 오른쪽 위 인원수가 긴 답을 가리지 않게 위를 비움 */
-.opts:not(.one)>div.opt{padding-top:42px}
-.opts .opt{word-break:keep-all;overflow-wrap:anywhere}
-.opts.one{grid-template-columns:1fr}
-.opt{min-height:96px;border-radius:18px;padding:14px;color:#fff;font-weight:700;font-size:17px;text-align:left;display:flex;align-items:flex-end;position:relative;transition:transform .15s,opacity .15s}
-.opt:active{transform:scale(.97)}
-.opt.sel{outline:4px solid var(--ink);outline-offset:3px}
-.opt.dim{opacity:.35}
-.opt:disabled{cursor:default}
-.opt .ct{position:absolute;top:10px;right:12px;font-size:13px;background:rgba(0,0,0,.3);border-radius:99px;padding:2px 8px}
-.opts.one .opt{min-height:76px;align-items:center;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
-.opts.one .ct{position:static;order:1;margin-left:auto;flex:none;align-self:center}
-body.wide .opts.one .opt{min-height:62px;padding:10px 16px;font-size:22px}
+/* 퀴즈의 주인공 */
+.star{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 14px;background:linear-gradient(135deg,#b8302b,#7a1f2b);color:#fff;border-radius:18px;padding:10px 14px;margin:2px 0 12px}
+h2.q{font-size:21px;word-break:keep-all;overflow-wrap:anywhere}
+.star .av{background:#f6f1e7!important;color:#8c232a}
+.star .lb{font-size:13px;opacity:.85;line-height:1.3}
+.star .nm{font-size:26px;font-weight:800;line-height:1.15;letter-spacing:-.02em;word-break:keep-all;overflow-wrap:anywhere}
+.star .nm small{font-size:13px;font-weight:600;opacity:.85;letter-spacing:0}
+.star ol{grid-column:1/-1;list-style:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:9px 0 0;padding:0}
+.star li{border-top:3px solid rgba(255,255,255,.28);padding-top:3px;font-size:12px;line-height:1.3;opacity:.7}
+.star li.done{border-color:rgba(255,255,255,.7)}
+.star li.on{border-color:var(--yel);color:#fff;font-weight:700;opacity:1}
+/* 보기: 모두 같은 모양, 고른 것과 정답만 강조 */
+.ops{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+.op{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;padding:7px 16px;border-radius:14px;background:var(--card);border:2px solid var(--line);font-size:17px;font-weight:600;line-height:1.35;text-align:left;word-break:keep-all;overflow-wrap:anywhere}
+/* 글자는 정가운데, 동그라미와 인원수는 양 끝 */
+.op{position:relative;justify-content:center;text-align:center;padding-inline:52px}
+.op i{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:2px solid #6d6a64;display:grid;place-items:center;font-style:normal;font-size:14px;font-weight:900}
+.op.sel{border-color:var(--yel)}
+.op.sel i{border:7px solid var(--yel)}
+.op:disabled{cursor:default}
+.ops.off .op:not(.sel){opacity:.45}
+.op small{display:block;font-size:13px;font-weight:600;color:var(--sub)}
+.op .ct{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--sub)}
+.ops.rev .op i{border-color:transparent}
+.ops.rev .op.ok{border-color:var(--yel);background:color-mix(in srgb,var(--yel) 14%,var(--card))}
+.ops.rev .op.ok i{background:var(--yel);color:#121216}
+.op.ok small,.op.ok .ct{color:var(--yel)}
+.ops.rev .op.no{border-color:#ef5a53;background:color-mix(in srgb,#ef5a53 13%,var(--card))}
+.ops.rev .op.no i{background:#ef5a53;color:#fff}
+.op.no small,.op.no .ct{color:#ff938d}
+.ops.rev .op:not(.ok):not(.no){opacity:.6}
+/* 정답 공개 팝업 */
+.pop{position:fixed;inset:0;z-index:40;display:grid;place-items:center;background:rgba(5,5,7,.72);animation:pfade .18s ease-out;cursor:pointer}
+.pc{width:min(300px,82vw);border-radius:28px;padding:28px 22px 26px;text-align:center;background:var(--card);border:2px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.6);animation:pin .5s cubic-bezier(.2,1.6,.4,1) both;grid-area:1/1}
+.pc b{display:block;font-size:44px;font-weight:900;line-height:1.15;letter-spacing:-.03em;word-break:keep-all}
+.pc span{display:block;font-size:16px;font-weight:600;margin-top:8px;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.pc .face{font-size:52px;line-height:1.1;margin-bottom:8px}
+.pop.yes .pc{background:var(--yel);border-color:#fff3c4;color:#121216}
+.pop.yes .pc span{font-size:26px;font-weight:800}
+.pop.yes .face{animation:pjump .6s .25s ease-out}
+.pop.no .pc{background:linear-gradient(135deg,#b8302b,#7a1f2b);border-color:#d8605a;color:#fff;animation:pin .4s cubic-bezier(.2,1.6,.4,1) both,pshake .55s .3s ease-in-out}
+.pop.no .face{transform-origin:50% 10%;animation:pring .7s .3s ease-in-out}
+.pop.see .pc b,.pop.late .pc b{font-size:32px}
+.cf{grid-area:1/1;width:9px;height:15px;border-radius:2px;pointer-events:none;opacity:0;animation:pconf var(--t) .15s cubic-bezier(.15,.6,.5,1) both}
+body.wide .pc{width:460px}body.wide .pc b{font-size:72px}body.wide .pop.see .pc b{font-size:48px}
+@keyframes pfade{from{opacity:0}}
+@keyframes pin{0%{opacity:0;transform:scale(.4)}100%{opacity:1;transform:scale(1)}}
+@keyframes pjump{40%{transform:translateY(-16px) rotate(-10deg)}}
+@keyframes pshake{15%{transform:translateX(-14px) rotate(-2deg)}35%{transform:translateX(12px) rotate(2deg)}55%{transform:translateX(-8px) rotate(-1deg)}75%{transform:translateX(5px)}}
+@keyframes pring{20%{transform:rotate(-24deg)}40%{transform:rotate(20deg)}60%{transform:rotate(-14deg)}80%{transform:rotate(8deg)}}
+@keyframes pconf{0%{opacity:1;transform:translate(0,0)}45%{opacity:1;transform:translate(var(--x),var(--y)) rotate(calc(var(--r)*.5))}100%{opacity:0;transform:translate(calc(var(--x)*1.25),340px) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.pop,.pop *{animation:none!important}.cf{display:none}}
+/* 제출: 화면이 작아도 늘 보이게 아래에 붙음 */
+.send{position:sticky;bottom:calc(61px + env(safe-area-inset-bottom));z-index:4;margin-top:2px;padding:8px 0 8px;background:linear-gradient(transparent,var(--bg) 8px)}
+.send .btn{min-height:48px}
+body.mst .send{bottom:calc(133px + env(safe-area-inset-bottom))}
+.send .btn:disabled{opacity:1;background:var(--soft);color:var(--sub)}
+.sentbox{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;border-radius:14px;background:var(--soft);padding:13px 16px;margin-top:14px}
+.sentbox i{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--yel);color:#121216;font-style:normal;font-size:13px;margin-right:8px}
 .list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .rr{display:grid;grid-template-columns:26px 36px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 14px;width:100%}
 .rr .rk{font-weight:800;text-align:center}
@@ -149,11 +198,6 @@ body.wide .opts.one .opt{min-height:62px;padding:10px 16px;font-size:22px}
 .pp{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-radius:16px;background:var(--card);font-size:13px;font-weight:600;border:2px solid transparent;text-align:center}
 .pp.sel{border-color:var(--pink);background:color-mix(in srgb,var(--pink) 16%,var(--card))}
 .pp .av{width:44px;height:44px}
-.vs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px;position:relative}
-.vs .opt{min-height:180px;word-break:keep-all;font-size:20px;line-height:1.3;align-items:center;justify-content:center;text-align:center}
-/* 가운데 VS 동그라미가 글자를 가리지 않게 안쪽 여백을 넓힘 */
-.vs .opt:first-child{padding-right:20px}.vs .opt:last-child{padding-left:20px}
-.vs::after{content:"VS";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);font-weight:900;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:14px;pointer-events:none}
 .split{display:flex;height:40px;border-radius:12px;overflow:hidden;margin-top:12px;font-weight:700;color:#fff;font-size:14px}
 .split i{display:flex;align-items:center;padding:0 12px;font-style:normal;white-space:nowrap}
 .tree{background:radial-gradient(90% 70% at 50% 35%,#132a1f,var(--night));border:1px solid #1f3a2a;border-radius:24px;padding:6px;margin-top:12px}
@@ -190,7 +234,6 @@ textarea.inp{min-height:84px;resize:vertical}
 .pod .st{width:100%;border-radius:16px 16px 0 0;padding:12px 6px;font-weight:800;line-height:1.3}
 .why{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:14px 16px;margin-top:14px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
 body.wide .why b{font-size:24px}
-body.wide .vs.rev .opt{min-height:130px}
 .prz{background:var(--yel);color:#121216;border-radius:18px;padding:16px;margin-top:14px;font-weight:600;line-height:1.5}
 .ggrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
 .ggrid button{display:block}
@@ -211,7 +254,6 @@ body.wide .vs.rev .opt{min-height:130px}
 .pin{letter-spacing:.6em;text-align:center;font-size:24px;font-weight:800}
 .tvw{position:fixed;inset:0;z-index:30;background:#070708;color:var(--ink);--bg:#070708;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:28px;padding:24px;overflow:auto}
 .tvw h2{font-size:clamp(26px,4vw,46px)}
-.tvw .opt{min-height:120px;font-size:22px}
 @media(max-width:760px){.tvw{grid-template-columns:1fr}}
 /* 첫 화면 초대장: 선물 카드(.gc)와 단어 카드 뒤집기를 그대로 크게 씀 */
 .inv{position:fixed;inset:0;max-width:480px;margin:0 auto;padding:12px 16px calc(68px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;overflow:hidden}
