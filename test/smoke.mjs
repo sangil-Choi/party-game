@@ -55,7 +55,7 @@ g = await load();
 assert.equal(view(g, { pid: people[1].pid }).nomaf, undefined);
 assert.equal(view(g, { master: true }).nomaf.length, 6);
 
-const as = (p, v) => call({ a: 'ans', pid: p.pid, tok: p.tok, v });
+const as = (p, v, d) => call({ a: 'ans', pid: p.pid, tok: p.tok, v, d });
 let S = steps(await load());
 assert.equal(S.filter((s) => s.k === 'qa').length, 21, '한 사람에 세 문제');
 assert.deepEqual(S.filter((s) => s.k === 'qa').slice(0, 4).map((s) => s.key), ['t0', 'n0', 'b0', 't1'], '올해의 나, 질문, 밸런스를 연달아');
@@ -90,15 +90,21 @@ for (let idx = 0; idx < S.length; idx++) {
     const Q = quizQ(g, st.i, st.b);
     assert.equal(Q.from, people[st.i].pid);
     const c0 = view(g, { pid: people[0].pid }).cur;
-    assert.equal(c0.ms, st.b === 2 ? 20000 : 10000); assert.ok(Math.abs(c0.tEnd - Date.now() - c0.ms) < 2000, '제한 시간'); assert.equal(c0.a, undefined, '공개 전에는 정답을 안 보냄');
+    assert.equal(c0.ms, 10000); assert.ok(Math.abs(c0.tEnd - Date.now() - c0.ms) < 2000, '제한 시간'); assert.equal(c0.a, undefined, '공개 전에는 정답을 안 보냄');
     if (st.b === 2) { assert.deepEqual(Q.opts.slice().sort(), ['가', '나', '다'].sort()); assert.equal(Q.opts[Q.a], '다', '섞인 뒤에도 거짓말이 정답'); }
     else if (st.b) { assert.equal(Q.opts.length, 2); assert.equal(Q.a, st.i % 2); await assert.rejects(as(people[(st.i + 1) % 7], 2), /잘못된/); }
     else { assert.equal(Q.opts.length, 4); assert.equal(Q.opts[Q.a], '답' + st.i); }
     if (st.i === 0 && !st.b) assert.deepEqual(Q.d, ['ISTJ', 'ESTP', 'ENTJ']);
     assert.equal(view(g, { pid: people[0].pid }).cur.from, Q.from, '문제 주인공이 화면에 전달됨');
     for (const [k, p] of people.entries()) {
-      if (p.pid === Q.from) await assert.rejects(as(p, 0), /내 문제/);
-      else await as(p, k < 4 ? Q.a : (Q.a + 1) % Q.opts.length);
+      if (p.pid === Q.from) { await assert.rejects(as(p, 0), /내 문제/); continue; }
+      const right = Q.a, wrong = (Q.a + 1) % Q.opts.length, mine = k < 4 ? right : wrong;
+      // 고르기만 하면 바꿀 수 있고 제출한 사람 수에 안 들어감. 6번은 끝까지 제출하지 않아도 고른 답으로 채점
+      await as(p, k < 4 ? wrong : right, 1); await as(p, mine, 1);
+      let c = view(await load(), { pid: p.pid }).cur, n = c.answered; assert.equal(c.my, mine); assert.equal(c.sent, false);
+      if (k === 6) continue;
+      await as(p, mine); c = view(await load(), { pid: p.pid }).cur; assert.equal(c.sent, true); assert.equal(c.answered, n + 1);
+      await as(p, mine, 1); await assert.rejects(as(p, k < 4 ? wrong : right), /이미 제출/); assert.equal(view(await load(), { pid: p.pid }).cur.my, mine, '제출한 뒤에는 안 바뀜');
     }
   }
   if (st.k === 'mw') {
@@ -174,4 +180,15 @@ const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);
 assert.equal(total2, 13);
 assert.equal(new Set(drawn.flat()).size, 6, '세 판의 제시어가 겹치지 않음');
 assert.equal(v.review.length, 7);
+// 시간이 끝나면 아무도 누르지 않아도 정답 공개. 동시에 여러 번 봐도 한 단계만, 다음 문제로는 마스터가 눌러야 넘어감
+const { all, set } = await import('../lib/store.js');
+const raw = async () => JSON.parse((await all()).room), q3 = S.findIndex((s) => s.key === 'b1' && s.k === 'qa');
+const end = async (ms) => { const r = await raw(); r.tEnd[S[q3].key] = Date.now() + ms; await set('room', JSON.stringify(r)); };
+await act({ a: 'go', to: q3 }, M); await end(-500); assert.equal((await load()).room.step, q3, '늦게 도착하는 답을 잠깐 기다림');
+await end(-1500);
+for (const x of await Promise.all(Array.from({ length: 8 }, load))) assert.equal(x.room.step, q3 + 1);
+assert.equal((await raw()).step, q3, '저장된 단계는 그대로');
+await assert.rejects(as(people[0], 0), /답하는 단계가 아니/);
+await act({ a: 'go', to: q3 }, M); assert.equal((await load()).room.step, q3 - 1, '이전을 눌러도 다시 넘어오지 않음');
+await act({ a: 'go', to: q3 + 1 }, M); await Promise.all([1, 2, 3].map(() => act({ a: 'go', to: q3 + 2 }, M))); assert.equal((await load()).room.step, q3 + 2);
 console.log('통과: 단계', v.steps.length, '· 점수', Object.values(sc).map((s) => s.join('/')).join(' '));
