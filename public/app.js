@@ -1,6 +1,6 @@
 // 연말 파티 게임보드 화면. 서버 상태(/api/state)를 주기적으로 받아 그리고, 조작은 /api/act로 보냅니다.
 import { GDEFS, GI, MYS, iconSvg, CC, ROT, OPC, ODEFS, star5, ORN, ONM, oicon, TI, inTree, GAR, LIGHTS, SNOW, SPK, SPOTS, IC } from './art.js';
-import { RL, RN, FLOW, RSUM, TIMER_MS } from './content.js';
+import { RL, RN, FLOW, RULES, TIMER_MS } from './content.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const LS = localStorage;
@@ -121,11 +121,11 @@ function stage(st) {
   switch (st.k) {
     case 'ready': {
       const rl = c.ready || [], all = n > 0 && rl.length === n, my = rl.includes(me);
-      return `${hd}<h2>${st.r ? `${['', '퀴즈', '단어 마피아', '밸런스'][st.r]} 게임을 준비해요` : '파티를 시작할 준비'}</h2><p class="sub">${esc(RSUM[st.r])}</p>
+      return `${hd}<h2>파티를 시작할 준비</h2><p class="sub">준비 완료는 지금 한 번만 누르면 돼요</p>
       <button class="box row" data-a="how"><span class="tag y">룰</span><div style="flex:1"><b>게임 진행 방법 보기</b><div class="sub">전체 흐름과 점수 규칙을 한 번에</div></div><b aria-hidden="true">→</b></button>
       <div class="row" style="justify-content:space-between;margin-top:20px"><h3>준비 현황</h3><b style="color:var(--yel)">${rl.length}/${n}</b></div>
       <div class="grid4">${IDS().map((id) => `<div class="pp${rl.includes(id) ? ' sel' : ''}">${av(id, 44)}<span>${nmr(id)}</span><span class="tag${rl.includes(id) ? ' p' : ''}">${rl.includes(id) ? '준비 완료' : '대기 중'}</span></div>`).join('')}</div>
-      ${!V.started && st.r === 0 ? `<p class="note">입장을 마친 사람 ${n}명 · 게임을 시작하면 참가자가 고정돼요</p>` : ''}
+      ${!V.started ? `<p class="note">입장을 마친 사람 ${n}명 · 게임을 시작하면 참가자가 고정돼요</p>` : ''}
       ${play ? `<button class="btn ${my ? 'ghost' : 'yel'}" style="margin-top:16px" data-a="rdy">${my ? '준비 취소' : '준비 완료'}</button>` : ''}
       ${isM() ? `<button class="btn blue" style="margin-top:8px" data-a="next" ${all ? '' : 'disabled'}>${all ? '게임 시작' : `모두 준비되면 시작할 수 있어요 · ${rl.length}/${n}`}</button>${!all && n ? '<button class="btn ghost" style="margin-top:8px" data-a="force">준비 안 한 사람 빼고 그냥 시작</button>' : ''}` : `<p class="note">${all ? '모두 준비 완료! 마스터가 곧 시작해요' : '모두 준비되면 마스터가 시작해요'}</p>`}`;
     }
@@ -139,7 +139,7 @@ function stage(st) {
       ${isM() ? `<button class="btn yel" style="margin-top:12px" data-a="${open ? 'tlnext' : 'tlopen'}">${open ? '다음 사람' : '거짓말 공개'}</button>` : ''}</div>`;
     }
     case 'rules':
-      return `${hd}<h2>게임 규칙</h2><div class="box steps">${[['#d83a34', '1', '퀴즈', '한 사람에 한 문제씩, 서로에 대한 퀴즈를 맞혀요. 5초 안에, 내 문제는 구경만!'], ['#1f8a55', '2', '단어 마피아 3판', '두 명만 다른 단어를 받아요. 본인도 몰라요'], ['#a8771c', '3', '밸런스 게임', '주인공이 뭘 골랐을지 맞혀요']].map(([cl, k, t, d]) => `<div><b class="n" style="background:${cl}">${k}</b><div><b>${t}</b><p class="sub" style="margin:2px 0 0">${d}</p></div></div>`).join('')}</div><div class="prz">총점이 높은 순서대로 선물을 골라요.<br>꼴찌는 1등에게 스타벅스 기프티콘 1만 원!</div><p class="note">라운드가 끝날 때마다 총점을 공개해요</p>`;
+      return `${hd}<h2>이렇게 해요</h2><div class="box steps">${RULES[st.r].map((t, k) => `<div><b class="n" style="background:${['#d83a34', '#1f8a55', '#a8771c'][k]}">${k + 1}</b><div><b>${t}</b></div></div>`).join('')}</div>${st.r === 1 ? '<div class="prz">총점이 높은 순서대로 선물을 골라요.<br>꼴찌는 1등에게 스타벅스 기프티콘 1만 원!</div>' : ''}`;
     case 'qa': {
       const w = c.from, mine_ = me === w, can = play && !mine_;
       return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="timer"><i data-tbar></i></div><div class="row" style="justify-content:space-between"><span class="sub">응답 ${c.answered}/${c.total}</span><b data-tnum></b></div>${opts(c.opts, c.my, locked(), can)}${mine_ ? '<p class="note">내 문제예요. 다들 나를 얼마나 알까요?</p>' : !can ? '' : c.my != null ? '<p class="note">선택 완료. 마감까지 바꿀 수 있어요</p>' : locked() ? '<p class="note">시간이 끝났어요</p>' : ''}`;
@@ -152,18 +152,18 @@ function stage(st) {
       return `${hd}<h2>${st.r === 3 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
     case 'mw': {
       const g = st.i;
-      return `${hd}<h2>내 단어를 확인하세요</h2><p class="sub">두 명만 살짝 다른 단어를 받았어요. 그게 나일 수도 있어요.</p>${!play ? '<div class="prz">각자 휴대폰에서 단어를 확인해 주세요</div>' : `<div class="flip${U.flip[g] ? ' on' : ''}" data-a="flip" data-v="${g}" role="button" tabindex="0" aria-label="눌러서 내 단어 확인"><div class="in"><div class="f"><div><div class="word">?</div><p>눌러서 확인</p></div></div><div class="bk"><div><p style="font-size:14px;font-weight:700">내 단어</p><div class="word">${esc(c.word)}</div><p style="font-size:14px">다른 사람에게 보여주지 마세요</p></div></div></div></div>`}`;
+      return `${hd}<h2>내 단어를 확인하세요</h2><p class="sub">한 명만 살짝 다른 단어를 받았어요. 그게 나일 수도 있어요.</p>${!play ? '<div class="prz">각자 휴대폰에서 단어를 확인해 주세요</div>' : `<div class="flip${U.flip[g] ? ' on' : ''}" data-a="flip" data-v="${g}" role="button" tabindex="0" aria-label="눌러서 내 단어 확인"><div class="in"><div class="f"><div><div class="word">?</div><p>눌러서 확인</p></div></div><div class="bk"><div><p style="font-size:14px;font-weight:700">내 단어</p><div class="word">${esc(c.word)}</div><p style="font-size:14px">다른 사람에게 보여주지 마세요</p></div></div></div></div>`}`;
     }
     case 'mt': {
       const g = st.i, all = c.order.concat(c.order), idx = c.talk, L = c.order.length;
       return `${hd}<h2>돌아가며 설명해요</h2><p class="sub">한 사람씩 한 문장, 총 두 바퀴</p>${idx < all.length ? `<div class="box row" style="gap:14px">${av(all[idx], 56)}<div><div class="sub">지금 설명할 차례 · ${idx < L ? 1 : 2}바퀴째</div><div style="font-size:28px;font-weight:900">${esc(nm(all[idx]))}</div><div class="sub">${esc(rn(all[idx]))}</div></div></div>` : '<div class="prz">설명 끝! 이제 범인을 지목해요</div>'}<div class="row wrap" style="margin-top:14px">${all.map((id, j) => `<span class="tag${j === idx ? ' k' : ''}" style="${j < idx ? 'opacity:.4' : ''}">${esc(nm(id))}</span>`).join('')}</div>${isM() && idx < all.length ? `<button class="btn" style="margin-top:14px" data-a="talk" data-v="${g}">다음 사람</button>` : ''}${play ? `<details class="box"><summary style="cursor:pointer;font-weight:700">내 단어 다시 보기</summary><div class="word" style="margin-top:10px">${esc(c.word)}</div></details>` : ''}`;
     }
     case 'mv':
-      return `${hd}<h2>다른 단어를 받은 사람은?</h2><p class="sub">마피아는 두 명이지만, 지목은 한 명만 해요 · 투표 ${c.voted}/${n}</p><div class="grid4">${IDS().filter((id) => id !== me).map((id) => `<button class="pp${c.my === id ? ' sel' : ''}" data-a="vote" data-v="${id}" ${play ? '' : 'disabled'}>${av(id, 44)}<span>${nmr(id)}</span></button>`).join('')}</div>${play ? `<p class="note">${c.my ? `${esc(nm(c.my))} 지목 완료 · 바꾸려면 다른 사람을 누르세요` : '의심 가는 사람 한 명을 눌러 주세요. 둘 중 하나만 맞혀도 정답!'}</p>` : ''}`;
+      return `${hd}<h2>다른 단어를 받은 사람은?</h2><p class="sub">마피아는 한 명이에요 · 투표 ${c.voted}/${n}</p><div class="grid4">${IDS().filter((id) => id !== me).map((id) => `<button class="pp${c.my === id ? ' sel' : ''}" data-a="vote" data-v="${id}" ${play ? '' : 'disabled'}>${av(id, 44)}<span>${nmr(id)}</span></button>`).join('')}</div>${play ? `<p class="note">${c.my ? `${esc(nm(c.my))} 지목 완료 · 바꾸려면 다른 사람을 누르세요` : '의심 가는 사람 한 명을 눌러 주세요'}</p>` : ''}`;
     case 'mr': {
       const maf = c.maf, vs = IDS().map((id) => [id, c.votes[id] || 0]).sort((a, b) => b[1] - a[1]), hit = maf.includes(c.my);
       return `${hd}<h2>마피아는 ${maf.map((m) => esc(nm(m))).join(', ')}${maf.includes(me) ? '<br>나도 마피아였어요!' : ''}</h2><div class="row" style="gap:10px;margin-top:14px;align-items:stretch"><div class="box" style="flex:1;margin:0;text-align:center"><div class="sub">시민 단어</div><div class="word" style="font-size:40px">${esc(c.words[0])}</div></div><div class="box" style="flex:1;margin:0;text-align:center;background:var(--blue);color:#fff"><div style="font-size:14px">마피아 단어</div><div class="word" style="font-size:40px">${esc(c.words[1])}</div></div></div>
-      <div class="prz">${maf.map((m) => { const k = c.votes[m] || 0; return `${esc(nm(m))}: ${k}표 → ${k === 0 ? '아무도 못 찾아서 +2점' : k <= 1 ? '한 명만 찾아서 +1점' : '들켰어요'}`; }).join('<br>')}${play ? `<br>${hit ? '나는 마피아를 맞혔어요 → +1점' : c.my ? '나는 못 맞혔어요' : '나는 지목하지 않았어요'}` : ''}</div>
+      <div class="prz">${maf.map((m) => { const k = c.votes[m] || 0; return `${esc(nm(m))}: ${k}표 → ${c.caught ? '들켰어요' : '안 들켜서 +2점'}`; }).join('<br>')}${play ? `<br>${hit ? '나는 마피아를 맞혔어요 → +1점' : c.my ? '나는 못 맞혔어요' : '나는 지목하지 않았어요'}` : ''}</div>
       <h3 style="margin-top:22px">받은 표</h3><div class="list">${vs.map(([id, k]) => `<div class="rr${id === me ? ' me' : ''}"><span></span>${av(id)}<div><b>${nmr(id)}</b>${maf.includes(id) ? ' <span class="tag b">마피아</span>' : ''}<div class="bar"><i style="width:${(k / Math.max(1, n)) * 100}%;${maf.includes(id) ? 'background:var(--blue)' : ''}"></i></div></div><b>${k}표</b></div>`).join('')}</div>`;
     }
     case 'ba': {
@@ -199,7 +199,7 @@ function nextLabel(st) {
   const nx = V.steps[V.step + 1];
   if (!nx) return '끝';
   if (st.k === 'ready') return '게임 시작';
-  return ({ intro: '선물 소개', rules: '규칙 안내', ready: '다음 라운드 준비', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mt: '설명 시작', mv: '지목 시작', mr: '결과 공개', ba: st.k === 'br' ? '다음 문제' : '게임 시작', br: '정답 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
+  return ({ intro: '선물 소개', rules: '규칙 안내', qa: st.k === 'qr' ? '다음 문제' : '퀴즈 시작', qr: '정답 공개', score: '라운드 결과', mw: st.k === 'mr' ? '다음 판' : '게임 시작', mt: '설명 시작', mv: '지목 시작', mr: '결과 공개', ba: st.k === 'br' ? '다음 문제' : '게임 시작', br: '정답 공개', final: '최종 순위', gift: '선물 고르기', tree: '트리 공개' })[nx.k] || '다음';
 }
 function mbar() {
   const st = cur();
