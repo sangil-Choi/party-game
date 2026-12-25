@@ -1,6 +1,6 @@
 // 연말 파티 게임보드 화면. 서버 상태(/api/state)를 주기적으로 받아 그리고, 조작은 /api/act로 보냅니다.
 import { GDEFS, GI, MYS, iconSvg, CC, ROT, OPC, ODEFS, star5, ORN, ONM, oicon, TI, inTree, GAR, LIGHTS, SNOW, SPK, SPOTS, IC } from './art.js';
-import { RL, RN, FLOW, RULES, TIMER_MS } from './content.js';
+import { RL, RN, FLOW, RULES } from './content.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const LS = localStorage;
@@ -115,7 +115,7 @@ function board(r) {
   return `<div class="list">${V.rank.map((id) => `<div class="rr${id === ME() ? ' me' : ''}"><b class="rk">${pos(id)}</b>${av(id)}<div><b>${nmr(id)}</b>${r ? ` <span class="tag y">+${SC(id)[r - 1]}</span>` : ''}<div class="bar"><i style="width:${(tot(id) / mx) * 100}%"></i></div></div><b>${tot(id)}점</b></div>`).join('')}</div>`;
 }
 // 보기가 둘이면 밸런스 문제: 크게 마주 보게
-const cols = (o) => (o.length === 2 ? ['var(--blue)', 'var(--pink)'] : OPC), ocls = (o) => (o.length === 2 ? 'vs' : 'opts');
+const cols = (o) => (o.length === 2 ? ['var(--blue)', 'var(--pink)'] : OPC), ocls = (o) => ({ 2: 'vs', 3: 'opts one' })[o.length] || 'opts';
 const opts = (o, my, lk, can, colors = cols(o)) => `<div class="${ocls(o)}">${o.map((x, j) => `<button class="opt${my === j ? ' sel' : ''}${my != null && my !== j ? ' dim' : ''}" style="background:${colors[j]}" data-a="ans" data-v="${j}" ${lk || !can ? 'disabled' : ''}>${esc(x)}</button>`).join('')}</div>`;
 
 // ---------- 게임 화면 ----------
@@ -132,15 +132,8 @@ function stage(st) {
       ${play ? `<button class="btn ${my ? 'ghost' : 'yel'}" style="margin-top:16px" data-a="rdy">${my ? '준비 취소' : '준비 완료'}</button>` : ''}
       ${isM() ? `<button class="btn blue" style="margin-top:8px" data-a="next" ${all ? '' : 'disabled'}>${all ? '게임 시작' : `모두 준비되면 시작할 수 있어요 · ${rl.length}/${n}`}</button>${!all && n ? '<button class="btn ghost" style="margin-top:8px" data-a="force">준비 안 한 사람 빼고 그냥 시작</button>' : ''}` : `<p class="note">${all ? '모두 준비 완료! 마스터가 곧 시작해요' : '모두 준비되면 마스터가 시작해요'}</p>`}`;
     }
-    case 'intro': {
-      const p = c.presenter;
-      if (!p) return `${hd}<h2>선물 소개</h2><p class="note">참가자가 없어요</p>`;
-      const open = c.open, my = c.my;
-      return `${hd}<h2>선물 소개 & 올해의 나</h2><p class="sub">선물을 자랑하고, 세 문장 중 거짓말을 맞히면 +1점<br>거짓말 공개 ${c.opened}/${n}명</p>${deck('intro', IDS(), c.deck, isM() ? 'server' : '')}
-      <div class="box"><div class="row">${av(p, 40)}<div><b>${nmr(p)}</b><div class="sub">진실 둘, 거짓말 하나 · ${c.voted}명 골랐어요</div></div></div><div class="list">${c.tl.map((t, j) => `<button class="tlb${open && j === c.lie ? ' lie' : ''}${!open && my === j ? ' sel' : ''}" data-a="tlv" data-v="${j}" ${p === me || open || !play ? 'disabled' : ''}><b>${j + 1}</b><span>${esc(t || '(아직 안 적었어요)')}</span>${open ? `<em>${c.counts[j]}명${j === c.lie ? ' · 거짓말!' : ''}</em>` : ''}</button>`).join('')}</div>
-      ${open ? `<p class="note">${p === me ? '다들 속았을까요?' : !play ? '' : my == null ? '고르지 않았어요' : my === c.lie ? '맞혔어요! +1점 🎉' : '속았어요 😆'}</p>` : p === me ? '<p class="note">내 차례! 세 문장을 읽어 주세요</p>' : play ? `<p class="note">${my != null ? '선택 완료 · 공개 전까지 바꿀 수 있어요' : '거짓말 같은 문장을 눌러 주세요'}</p>` : ''}
-      ${isM() ? `<button class="btn yel" style="margin-top:12px" data-a="${open ? 'tlnext' : 'tlopen'}">${open ? '다음 사람' : '거짓말 공개'}</button>` : ''}</div>`;
-    }
+    case 'intro':
+      return `${hd}<h2>선물 소개</h2><p class="sub">한 명씩 가져온 선물을 자랑해 주세요</p>${deck('intro', IDS(), c.deck, isM() ? 'server' : '')}`;
     case 'rules':
       return `${hd}<h2>이렇게 해요</h2><div class="box steps">${RULES[st.r].map((t, k) => `<div><b class="n" style="background:${['#d83a34', '#1f8a55', '#a8771c'][k]}">${k + 1}</b><div><b>${t}</b></div></div>`).join('')}</div>${st.r === 1 ? '<div class="prz">총점이 높은 순서대로 선물을 골라요.<br>꼴찌는 1등에게 스타벅스 기프티콘 1만 원!</div>' : ''}`;
     case 'qa': {
@@ -149,10 +142,10 @@ function stage(st) {
     }
     case 'qr': {
       const w = c.from;
-      return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="${ocls(c.opts)}">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${cols(c.opts)[j]}"><span class="ct">${c.counts[j]}명</span>${esc(x)}</div>`).join('')}</div>${play && me !== w ? `<div class="prz" style="text-align:center">${c.my === c.a ? `정답! +1점` : c.my != null ? '아쉬워요. 다음 문제에서 만회해요' : '시간 안에 못 골랐어요'}</div>` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +1점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
+      return `${hd}${who(w)}<h2>${esc(c.q)}</h2><div class="${ocls(c.opts)}">${c.opts.map((x, j) => `<div class="opt ${j === c.a ? 'sel' : 'dim'}" style="background:${cols(c.opts)[j]}"><span class="ct">${c.counts[j]}명${c.opts.length === 3 && j === c.a ? ' · 거짓말!' : ''}</span>${esc(x)}</div>`).join('')}</div>${play && me !== w ? `<div class="prz" style="text-align:center">${c.my === c.a ? `정답! +1점` : c.my != null ? '아쉬워요. 다음 문제에서 만회해요' : '시간 안에 못 골랐어요'}</div>` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +1점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
     }
     case 'score':
-      return `${hd}<h2>${st.r === 2 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요${st.r === 1 ? '<br>오프닝에서 거짓말을 맞힌 점수도 들어 있어요' : ''}</p>${board(st.r)}`;
+      return `${hd}<h2>${st.r === 2 ? '마지막 라운드까지 끝!' : `Round ${st.r} 점수 공개`}</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
     case 'mw': {
       const g = st.i;
       return `${hd}<h2>내 단어를 확인하세요</h2><p class="sub">한 명만 살짝 다른 단어를 받았어요. 그게 나일 수도 있어요.</p><div class="box"><b>단어를 확인했으면 그 자리에서 돌아가며 설명해요</b><div class="sub">한 사람씩 한 문장, 총 두 바퀴</div></div>${!play ? '<div class="prz">각자 휴대폰에서 단어를 확인해 주세요</div>' : `<div class="flip${U.flip[g] ? ' on' : ''}" data-a="flip" data-v="${g}" role="button" tabindex="0" aria-label="눌러서 내 단어 확인"><div class="in"><div class="f"><div><div class="word">?</div><p>눌러서 확인</p></div></div><div class="bk"><div><p style="font-size:14px;font-weight:700">내 단어</p><div class="word">${esc(c.word)}</div><p style="font-size:14px">다른 사람에게 보여주지 마세요</p></div></div></div></div>`}`;
@@ -252,7 +245,7 @@ function onb() {
   <label class="f" for="o-desc">한 줄 어필 <span class="sub">(필수)</span></label><textarea class="inp" id="o-desc" data-b="f.desc" placeholder="예: 직접 구웠어요. 버터 듬뿍" maxlength="60">${esc(m.desc)}</textarea>
   <label class="f">선물과 비슷한 아이콘</label><div class="ig">${igb(GI.filter((g) => !MYS.includes(g[0])))}</div><p class="igs">비밀로 하거나, 맞는 아이콘이 없다면</p><div class="ig">${igb(GI.filter((g) => MYS.includes(g[0])))}</div>
   <p class="sub" style="margin-top:18px">미리 보기</p><div class="prev">${previewCard()}</div>`;
-  if (b === 2) h = `<h1 style="font-size:30px">올해의 나,<br>진실 둘 거짓말 하나</h1><p class="sub">올해 있었던 진짜 일 2개와 그럴듯한 거짓말 1개를 적어 주세요. 게임 때는 순서가 섞여서 나오고, 거짓말을 맞힌 사람이 1점을 받아요. 감쪽같이 속여 보세요!</p>${[['진실 1', '예: 올해 처음 마라톤을 뛰었다'], ['진실 2', '예: 혼자 해외여행을 다녀왔다'], ['거짓말', '예: 길에서 연예인한테 사인을 받았다']].map(([t, ph], k) => `<label class="f" for="o-tl${k}">${k === 2 ? '🤥 ' : '✅ '}${t}</label><input class="inp" id="o-tl${k}" data-b="f.tl.${k}" value="${esc(m.tl[k])}" placeholder="${ph}" maxlength="40">`).join('')}`;
+  if (b === 2) h = `<h1 style="font-size:30px">올해의 나,<br>진실 둘 거짓말 하나</h1><p class="sub">올해 있었던 진짜 일 2개와 그럴듯한 거짓말 1개를 적어 주세요. 퀴즈 때 순서가 섞여서 나오고, 거짓말을 맞힌 사람이 1점을 받아요. 감쪽같이 속여 보세요!</p>${[['진실 1', '예: 올해 처음 마라톤을 뛰었다'], ['진실 2', '예: 혼자 해외여행을 다녀왔다'], ['거짓말', '예: 길에서 연예인한테 사인을 받았다']].map(([t, ph], k) => `<label class="f" for="o-tl${k}">${k === 2 ? '🤥 ' : '✅ '}${t}</label><input class="inp" id="o-tl${k}" data-b="f.tl.${k}" value="${esc(m.tl[k])}" placeholder="${ph}" maxlength="40">`).join('')}`;
   if (b === 3) h = `<h1 style="font-size:30px">나에 대한 퀴즈<br>두 개에 답해 주세요</h1><p class="sub">게임 때 다른 사람들이 내 답을 맞혀요. 솔직하게 골라 주세요.</p><div class="qb" style="background:var(--pur);color:#fff"><div style="font-size:13px;opacity:.8">1. 질문</div><div style="font-size:24px;font-weight:800;margin-top:4px">${esc(mine(V.me?.mqText || '불러오는 중…'))}</div></div><label class="f" for="o-ma">내 답</label><input class="inp" id="o-ma" data-b="f.ma" value="${esc(m.ma)}" placeholder="짧고 정확하게" maxlength="40"><p class="note">비슷한 오답 3개가 퀴즈 때 섞여 나와요</p><h3 style="margin-top:24px">2. 둘 중 하나만 고른다면?</h3><div class="vs">${(V.me?.bqOpts || []).map((x, j) => `<button class="opt${m.ba === j ? ' sel' : ''}${m.ba != null && m.ba !== j ? ' dim' : ''}" style="background:${cols([0, 1])[j]}" data-a="bsel" data-v="${j}" aria-pressed="${m.ba === j}">${esc(x)}</button>`).join('')}</div>`;
   if (b === 4) { const row = (k, v) => `<div class="row" style="justify-content:space-between;gap:12px;margin-top:8px;align-items:flex-start"><span class="sub" style="flex:none">${k}</span><b style="text-align:right">${esc(v)}</b></div>`;
     // 질문(작게)과 답(크게)을 위아래로 나눠, 글이 길어도 줄바꿈이 자연스럽게
@@ -351,7 +344,7 @@ function tick() {
   const st = cur();
   if (st.k !== 'qa') return;
   const rem = Math.max(0, (C().tEnd || 0) - now());
-  document.querySelectorAll('[data-tbar]').forEach((e) => { e.style.width = (rem / TIMER_MS) * 100 + '%'; });
+  document.querySelectorAll('[data-tbar]').forEach((e) => { e.style.width = (rem / (C().ms || 1)) * 100 + '%'; });
   document.querySelectorAll('[data-tnum]').forEach((e) => { e.textContent = rem ? Math.ceil(rem / 1000) + '초' : '마감'; });
   if (!rem && !LK.has(st.key)) { LK.add(st.key); render(); }
 }
@@ -420,11 +413,7 @@ const ACT = {
     el.classList.add('open'); U.invAt = t; U.invT = setTimeout(go, 3600);
   },
   tab(v) { U.tab = v; render(); window.scrollTo(0, 0); },
-  next() {
-    // 점수가 걸려 있어서, 거짓말을 아직 공개하지 않은 사람이 있으면 한 번 물어봐요
-    const left = V.steps[V.step].k === 'intro' ? IDS().length - (C().opened || 0) : 0;
-    if (!left || confirm(`아직 거짓말을 공개하지 않은 사람이 ${left}명 있어요. 그래도 넘어갈까요?`)) step(V.step + 1);
-  },
+  next() { step(V.step + 1); },
   prev() { step(V.step - 1); },
   force() { if (confirm('준비 안 한 사람이 있어요. 그래도 시작할까요?')) step(V.step + 1, true); },
   ans(v) { const c = C(); c.my = +v; render(); quiet(act({ a: 'ans', v: +v })); },
@@ -439,9 +428,6 @@ const ACT = {
     if (n === 'intro') { if (isM()) quiet(act({ a: 'deck', d: +d })); return; }
     U.deck[n] = (U.deck[n] || 0) + +d; render();
   },
-  tlv(v) { C().my = +v; render(); quiet(act({ a: 'tlv', v: +v })); },
-  tlopen() { quiet(act({ a: 'tlopen' })); },
-  tlnext() { quiet(act({ a: 'deck', d: 1 })); },
   gpick(v) { const c = C(); quiet(act(c.picker === ME() ? { a: 'pick', g: v } : { a: 'pickfor', g: v })); },
   orn() { U.draft = { t: null, w: '', l: '' }; U.err = ''; U.sheet = { k: 'orn' }; render(); },
   osel(v) { U.draft.t = +v; U.err = ''; render(); },

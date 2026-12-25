@@ -45,7 +45,8 @@ assert.equal(view(g, { master: true }).nomaf.length, 6);
 
 const as = (p, v) => call({ a: 'ans', pid: p.pid, tok: p.tok, v });
 let S = steps(await load());
-assert.equal(S.filter((s) => s.k === 'qa').length, 14, '한 사람에 두 문제');
+assert.equal(S.filter((s) => s.k === 'qa').length, 21, '한 사람에 세 문제');
+assert.deepEqual(S.filter((s) => s.k === 'qa').slice(0, 4).map((s) => s.key), ['t0', 'n0', 'b0', 't1'], '올해의 나, 질문, 밸런스를 연달아');
 assert.equal(S.filter((s) => s.k === 'ready').length, 1, '준비 완료는 한 번');
 assert.deepEqual(S.filter((s) => s.k === 'rules').map((s) => s.r), [1, 2]);
 assert.equal(new Set(people.map((p) => g.players[p.pid].bq)).size, 7, '밸런스 질문도 겹치지 않게 배정');
@@ -63,27 +64,16 @@ for (let idx = 0; idx < S.length; idx++) {
   const st = S[g.room.step];
   if (st.k === 'ready') for (const p of people) await call({ a: 'ready', pid: p.pid, tok: p.tok });
   if (st.k === 'intro') {
-    for (let k = 0; k < 7; k++) {
-      const v = view(await load(), { pid: people[0].pid }), who = v.cur.presenter, lie = v.cur.tl.indexOf('다');
-      // 0번과 6번은 거짓말을 맞히고, 나머지는 틀림. 발표자는 못 고름
-      for (const [n, p] of people.entries()) {
-        const vote = call({ a: 'tlv', pid: p.pid, tok: p.tok, v: n === 0 || n === 6 ? lie : (lie + 1) % 3 });
-        if (p.pid === who) await assert.rejects(vote, /고를 수 없/); else await vote;
-      }
-      assert.equal(v.cur.opened, k); assert.equal(v.cur.lie, undefined, '공개 전에는 거짓말 칸을 안 보냄');
-      const before = (await load()), b = view(before, {}).scores;
-      await act({ a: 'tlopen' }, M);
-      const s2 = view(await load(), {}).scores;
-      for (const [n, p] of people.entries()) assert.equal(s2[p.pid][0] - b[p.pid][0], (n === 0 || n === 6) && p.pid !== who ? 1 : 0, '공개하면 맞힌 사람만 +1점');
-      const v2 = view(await load(), { pid: people[0].pid });
-      assert.equal(v2.cur.open, true); assert.equal(v2.cur.tl[v2.cur.lie], '다', '거짓말 칸이 섞인 뒤에도 맞게 표시'); assert.equal(v2.cur.counts.reduce((a, b) => a + b), 6);
-      await act({ a: 'deck', d: 1 }, M);
-    }
+    await act({ a: 'deck', d: 1 }, M);
+    const c = view(await load(), { pid: people[0].pid }).cur; assert.deepEqual(c, { deck: 1 }, '오프닝은 선물 소개만');
   }
   if (st.k === 'qa') {
     const Q = quizQ(g, st.i, st.b);
     assert.equal(Q.from, people[st.i].pid);
-    if (st.b) { assert.equal(Q.opts.length, 2); assert.equal(Q.a, st.i % 2); await assert.rejects(as(people[(st.i + 1) % 7], 2), /잘못된/); }
+    const c0 = view(g, { pid: people[0].pid }).cur;
+    assert.equal(c0.ms, st.b === 2 ? 20000 : 10000); assert.ok(Math.abs(c0.tEnd - Date.now() - c0.ms) < 2000, '제한 시간'); assert.equal(c0.a, undefined, '공개 전에는 정답을 안 보냄');
+    if (st.b === 2) { assert.deepEqual(Q.opts.slice().sort(), ['가', '나', '다'].sort()); assert.equal(Q.opts[Q.a], '다', '섞인 뒤에도 거짓말이 정답'); }
+    else if (st.b) { assert.equal(Q.opts.length, 2); assert.equal(Q.a, st.i % 2); await assert.rejects(as(people[(st.i + 1) % 7], 2), /잘못된/); }
     else { assert.equal(Q.opts.length, 4); assert.equal(Q.opts[Q.a], '답' + st.i); }
     if (st.i === 0 && !st.b) assert.deepEqual(Q.d, ['ISTJ', 'ESTP', 'ENTJ']);
     assert.equal(view(g, { pid: people[0].pid }).cur.from, Q.from, '문제 주인공이 화면에 전달됨');
@@ -145,8 +135,8 @@ g = await load();
 const v = view(g, { pid: people[0].pid, master: true });
 assert.equal(v.cur && v.steps[v.step].k, 'tree');
 const sc = v.scores;
-// R1: 0~3번은 내 문제를 뺀 12개를 모두 맞혀 12점, 4~6번은 모두 틀려 0점. 0번과 6번은 거짓말 6개를 맞혀 +6점
-assert.deepEqual(people.map((p) => sc[p.pid][0]), [18, 12, 12, 12, 0, 0, 6]);
+// R1: 0~3번은 내 문제를 뺀 18개를 모두 맞혀 18점, 4~6번은 모두 틀려 0점
+assert.deepEqual(people.map((p) => sc[p.pid][0]), [18, 18, 18, 18, 0, 0, 0]);
 // R2: 1판은 맞힌 6명 +1점과 단어를 맞힌 마피아 +1점, 2판은 맞힌 1명 +1점과 안 들킨 마피아 +2점 → 10점
 const total2 = Object.values(sc).reduce((a, s) => a + s[1], 0);
 assert.equal(total2, 10);

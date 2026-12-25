@@ -75,13 +75,6 @@ body.wide .wait{bottom:24px}
 @media(max-width:820px){body.wide .cols,body.wide .cols.g{grid-template-columns:minmax(0,1fr)}body.wide .grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .igs{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--sub);margin:18px 0 0}
 .igs::before,.igs::after{content:"";flex:1;height:1px;background:var(--line)}
-.tlb{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;text-align:left;background:var(--soft);border-radius:14px;padding:12px 14px;border:2px solid transparent;min-height:52px;color:var(--ink)}
-.tlb b{width:28px;height:28px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px}
-.tlb.sel{border-color:var(--yel)}
-.tlb.lie{background:var(--blue);color:#fff}
-.tlb.lie b{color:var(--ink)}
-.tlb em{font-style:normal;font-size:13px;font-weight:700;white-space:nowrap}
-.tlb:disabled{cursor:default}
 .qb input[type=radio]{accent-color:var(--yel);width:22px;height:22px;flex:none}
 .prev{display:flex;justify-content:center;padding:10px 0 6px}
 .prev .gc{margin:0}
@@ -119,12 +112,17 @@ body.wide .wait{bottom:24px}
 .timer{height:8px;border-radius:9px;background:var(--soft);overflow:hidden;margin:14px 0 6px}
 .timer i{display:block;height:100%;background:var(--org);width:100%;transition:width .1s linear}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+/* 올해의 나: 문장이 길어서 한 줄에 하나씩 */
+.opts.one{grid-template-columns:1fr}
 .opt{min-height:96px;border-radius:18px;padding:14px;color:#fff;font-weight:700;font-size:17px;text-align:left;display:flex;align-items:flex-end;position:relative;transition:transform .15s,opacity .15s}
 .opt:active{transform:scale(.97)}
 .opt.sel{outline:4px solid var(--ink);outline-offset:3px}
 .opt.dim{opacity:.35}
 .opt:disabled{cursor:default}
 .opt .ct{position:absolute;top:10px;right:12px;font-size:13px;background:rgba(0,0,0,.3);border-radius:99px;padding:2px 8px}
+.opts.one .opt{min-height:76px;align-items:center;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere}
+.opts.one .ct{position:static;order:1;margin-left:auto;flex:none;align-self:center}
+body.wide .opts.one .opt{min-height:62px;padding:10px 16px;font-size:22px}
 .list{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .rr{display:grid;grid-template-columns:26px 36px minmax(0,1fr) auto;align-items:center;gap:10px;background:var(--card);border-radius:16px;padding:10px 14px;width:100%}
 .rr .rk{font-weight:800;text-align:center}
