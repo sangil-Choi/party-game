@@ -1,7 +1,7 @@
 // 서버 규칙 점검: 메모리 저장소로 7명이 입장해서 마지막 트리 공개까지 진행합니다.
 import assert from 'node:assert/strict';
 import { act, load, parse, view, steps, quizQ, caught } from '../lib/game.js';
-import { MQ, BQ, MW } from '../lib/content.js';
+import { MQ, BQ } from '../lib/content.js';
 
 const M = { master: true }, U = { master: false };
 const call = (body, who = U) => act(body, who);
@@ -84,7 +84,7 @@ for (let idx = 0; idx < S.length; idx++) {
   }
   if (st.k === 'mw') {
     const w = g.room.words[st.i]; drawn.push(w);
-    assert.ok(MW.some((x) => x.includes(w[0]) && x.includes(w[1]) && w[0] !== w[1]), '제시어 후보에서 뽑힘');
+    assert.deepEqual([...w].sort(), [['화장실', '노래방'], ['다이어트', '이별']][st.i].sort(), '판 순서대로 정해진 제시어');
     // 이전으로 갔다가 돌아와도 뽑힌 제시어는 그대로
     await act({ a: 'go', to: g.room.step - 1 }, M); await act({ a: 'go', to: g.room.step }, M);
     assert.deepEqual((await load()).room.words[st.i], w);
