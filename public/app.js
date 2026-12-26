@@ -52,9 +52,9 @@ function refresh(force) {
   if (!V) return;
   const j = JSON.stringify({ ...V, now: 0 });
   if (!force && j === lastJson) { tick(); return; }
-  if (!force && (D || typing())) return;
+  if (!force && (D || typing() || swiping())) return; // 손을 떼면 다음 갱신 때 그려요
   lastJson = j;
-  render();
+  render(!force);
 }
 
 // ---------- 정답 공개 팝업 ----------
@@ -345,15 +345,34 @@ const invite = () => `<div class="inv">${lights()}<div class="hero"><small>Merry
     <span class="gc stamp bk"><span class="who">크리스마스 홈파티</span>${iconSvg('gift')}<span><span class="gt">12월 26일 (토)</span><span class="gd">연신내</span></span></span>
   </span></button>
   <button class="btn yel" data-a="invite">초대장 열기</button></div>`;
-function render() {
+// 손가락으로 넘기는 중이거나 넘긴 카드가 아직 미끄러지는 중
+let touching = false, slideAt = 0;
+const swiping = () => touching || Date.now() - slideAt < 300;
+for (const t of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(t, (e) => { touching = e.touches.length > 0; }, { capture: true, passive: true });
+document.addEventListener('scroll', () => { slideAt = Date.now(); }, { capture: true, passive: true });
+// 바뀐 게 없으면 그대로 두고, 다시 그릴 때는 보던 자리(카드 넘긴 위치, 창 스크롤)를 지켜요
+const drawn = new Map();
+function draw(el, html, soft, box, key) {
+  const old = drawn.get(el);
+  if (soft && old?.html === html) return;
+  touching = false; // 누르고 있던 요소가 사라지면 손 뗀 신호가 안 와요
+  const b = old?.key === key ? el.querySelector(box) : null, x = b?.scrollLeft, y = b?.scrollTop;
+  el.innerHTML = html;
+  drawn.set(el, { html, key });
+  const n = b && el.querySelector(box);
+  if (n) { n.scrollLeft = x; n.scrollTop = y; }
+}
+// soft: 서버에서 새 내용을 받아 다시 그릴 때
+function render(soft) {
   if (!V) return;
   // 초대장은 한 번만 그려요. 다시 그리면 열리는 움직임이 처음으로 돌아가요.
-  if (!invited()) { if (!app.querySelector('.inv')) app.innerHTML = invite(); }
-  else if (!inApp()) app.innerHTML = onb();
-  else app.innerHTML = top() + (wide() ? tabs() : '') + (U.tab === 'home' ? home() : U.tab === 'game' ? gameTab() : rankTab()) + (wide() ? '' : tabs()) + mbar();
+  if (!invited()) { if (!app.querySelector('.inv')) { app.innerHTML = invite(); drawn.delete(app); } }
+  else if (!inApp()) draw(app, onb(), soft, '.fan', 'onb');
+  else draw(app, top() + (wide() ? tabs() : '') + (U.tab === 'home' ? home() : U.tab === 'game' ? gameTab() : rankTab()) + (wide() ? '' : tabs()) + mbar(), soft, '.fan', U.tab);
   document.body.classList.toggle('wide', wide() && inApp());
   document.body.classList.toggle('mst', isM());
-  sheetEl.innerHTML = U.sheet ? sheet() : '';
+  const sh = U.sheet ? sheet() : ''; // sheet()이 창을 닫기도 해서 먼저 불러요
+  draw(sheetEl, sh, soft, '.sheet>div', U.sheet?.k);
   bgm();
   tick();
 }
