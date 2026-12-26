@@ -137,6 +137,13 @@ h2.q{font-size:21px;word-break:keep-all;overflow-wrap:anywhere}
 .op.sel i{border:7px solid var(--yel)}
 .op:disabled{cursor:default}
 .ops.off .op:not(.sel){opacity:.45}
+.ops.long{gap:6px}
+.ops.long .op{font-size:15.5px;line-height:1.3;padding:3px 42px;min-height:46px}
+body:not(.wide):has(.ops.long) .star{padding:7px 14px;margin-bottom:8px}
+body:not(.wide):has(.ops.long) .star ol{display:none}
+body:not(.wide):has(.ops.long) h2.q{font-size:19px;margin-bottom:6px}
+.ops.long .op i{left:12px}
+.ops.long .op .ct{right:10px;font-size:13px}
 .op small{display:block;font-size:13px;font-weight:600;color:var(--sub)}
 .op .ct{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:14px;color:var(--sub)}
 .ops.rev .op i{border-color:transparent}
@@ -220,6 +227,7 @@ body.mst .send{bottom:calc(133px + env(safe-area-inset-bottom))}
 label.f{display:block;margin-top:16px;font-size:14px;font-weight:700}
 .inp{display:block;width:100%;margin-top:6px;min-height:50px;border-radius:12px;border:1px solid var(--line);background:var(--soft);padding:12px 14px;font-size:16px;font-weight:400}
 textarea.inp{min-height:84px;resize:vertical}
+.inp.dq{min-height:76px;field-sizing:content}
 .tog{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:18px;background:var(--card);border-radius:14px;padding:14px;cursor:pointer}
 .tog input{width:24px;height:24px;accent-color:var(--yel);flex:none}
 .prog{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:10px 0 22px}

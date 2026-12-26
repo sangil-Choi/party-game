@@ -142,8 +142,10 @@ function board(r) {
 }
 // 보기는 모두 같은 모양. 하나를 고르고 제출하면 끝
 const pickOf = (key, c) => (U.pick?.key === key ? U.pick : { v: c.my, sent: c.sent });
-const radio = (o, v, on, act) => `<div class="ops${on ? '' : ' off'}" role="radiogroup">${o.map((x, j) => `<button class="op${v === j ? ' sel' : ''}" role="radio" aria-checked="${v === j}" data-a="${act}" data-v="${j}" ${on ? '' : 'disabled'}><i aria-hidden="true"></i><span>${esc(x)}</span></button>`).join('')}</div>`;
-const plain = (o) => `<div class="ops">${o.map((x) => `<div class="op"><span>${esc(x)}</span></div>`).join('')}</div>`;
+// 답이 길면 글자를 조금 줄여서 네 개가 한 화면에 들어오게 해요
+const lg = (o) => (o.some((x) => String(x).length > 18) ? ' long' : '');
+const radio = (o, v, on, act) => `<div class="ops${lg(o)}${on ? '' : ' off'}" role="radiogroup">${o.map((x, j) => `<button class="op${v === j ? ' sel' : ''}" role="radio" aria-checked="${v === j}" data-a="${act}" data-v="${j}" ${on ? '' : 'disabled'}><i aria-hidden="true"></i><span>${esc(x)}</span></button>`).join('')}</div>`;
+const plain = (o) => `<div class="ops${lg(o)}">${o.map((x) => `<div class="op"><span>${esc(x)}</span></div>`).join('')}</div>`;
 
 // ---------- 게임 화면 ----------
 function stage(st) {
@@ -173,7 +175,7 @@ function stage(st) {
     }
     case 'qr': {
       const w = c.from, lie = st.key[0] === 't';
-      return `${star(w, st.key)}<h2 class="q">${esc(c.q)}</h2><div class="ops rev">${c.opts.map((x, j) => `<div class="op${j === c.a ? ' ok' : j === c.my ? ' no' : ''}"><i aria-hidden="true">${j === c.a ? '✓' : j === c.my ? '✕' : ''}</i><span>${esc(x)}${j === c.a || j === c.my ? `<small>${[j === c.my ? '내 선택' : '', j === c.a ? (lie ? '정답 · 거짓말' : '정답') : ''].filter(Boolean).join(' · ')}</small>` : ''}</span><b class="ct">${c.counts[j]}명</b></div>`).join('')}</div>${c.why ? `<div class="why">${av(w, 32)}<div><div class="sub">${esc(nm(w))}의 이유</div><b>${esc(c.why)}</b></div></div>` : ''}${play && me !== w ? `${c.my == null ? '<p class="note">시간 안에 답을 고르지 못했어요</p>' : ''}` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +1점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
+      return `${star(w, st.key)}<h2 class="q">${esc(c.q)}</h2><div class="ops rev${lg(c.opts)}">${c.opts.map((x, j) => `<div class="op${j === c.a ? ' ok' : j === c.my ? ' no' : ''}"><i aria-hidden="true">${j === c.a ? '✓' : j === c.my ? '✕' : ''}</i><span>${esc(x)}${j === c.a || j === c.my ? `<small>${[j === c.my ? '내 선택' : '', j === c.a ? (lie ? '정답 · 거짓말' : '정답') : ''].filter(Boolean).join(' · ')}</small>` : ''}</span><b class="ct">${c.counts[j]}명</b></div>`).join('')}</div>${c.why ? `<div class="why">${av(w, 32)}<div><div class="sub">${esc(nm(w))}의 이유</div><b>${esc(c.why)}</b></div></div>` : ''}${play && me !== w ? `${c.my == null ? '<p class="note">시간 안에 답을 고르지 못했어요</p>' : ''}` : ''}<h3 style="margin-top:22px">빨리 맞힌 순서</h3><div class="list">${c.fast.filter(([id]) => id !== w).map(([id, t], k) => `<div class="rr${id === me ? ' me' : ''}"><b class="rk">${k + 1}</b>${av(id)}<b>${nmr(id)}</b><span class="sub">${(t / 1000).toFixed(1)}초 · +1점</span></div>`).join('') || '<p class="sub">아무도 못 맞혔어요</p>'}</div>`;
     }
     case 'score':
       return `${hd}<h2>Round ${st.r} 점수 공개</h2><p class="sub">노란 숫자는 이번 라운드에서 얻은 점수예요</p>${board(st.r)}`;
@@ -330,7 +332,7 @@ function sheet() {
   }
   if (s.k === 'quiz') {
     const R = V.review || [];
-    h = `<h2>퀴즈 검수</h2><p class="sub">입장할 때 받은 답과 오답 보기예요. 오답은 후보 목록에서 자동으로 골랐어요. 마음에 안 들면 고쳐서 저장하세요. 보기 순서는 퀴즈 때 섞여요.</p>${R.length ? R.map((q) => `<div class="qb"><b>${esc(q.label)}</b><div class="row wrap" style="margin-top:8px"><span class="tag y">정답 · ${esc(q.answer)}</span>${q.custom ? '<span class="tag">직접 고침</span>' : ''}</div>${[0, 1, 2].map((j) => `<input class="inp" style="margin-top:6px" id="d-${q.key}-${j}" value="${esc(q.d[j] || '')}" maxlength="40" aria-label="오답 ${j + 1}">`).join('')}<div class="row" style="gap:8px;margin-top:8px"><button class="chip" data-a="optsave" data-v="${q.key}">저장</button>${q.custom ? `<button class="chip" data-a="optauto" data-v="${q.key}">자동으로 되돌리기</button>` : ''}</div></div>`).join('') : '<p class="note">아직 입장을 마친 사람이 없어요</p>'}<button class="btn" style="margin-top:14px" data-a="close">닫기</button>`;
+    h = `<h2>퀴즈 검수</h2><p class="sub">입장할 때 받은 답과 오답 보기예요. 오답은 후보 목록에서 자동으로 골랐어요. 마음에 안 들면 고쳐서 저장하세요. 보기 순서는 퀴즈 때 섞여요.</p>${R.length ? `<button class="btn ghost" style="margin-top:12px" data-a="optcopy">정답과 오답 전체 복사</button><label class="f" for="optall">오답 한꺼번에 넣기 <span class="sub">(받은 글을 통째로 붙여 넣으세요)</span></label><textarea class="inp" id="optall"></textarea><button class="btn yel" style="margin-top:8px" data-a="optpaste">한꺼번에 저장</button>` : ''}${R.length ? R.map((q) => `<div class="qb"><b>${esc(q.label)}</b><div class="row wrap" style="margin-top:8px"><span class="tag y">정답 · ${esc(q.answer)}</span>${q.custom ? '<span class="tag">직접 고침</span>' : ''}</div>${[0, 1, 2].map((j) => `<textarea class="inp dq" id="d-${q.key}-${j}" maxlength="60" aria-label="오답 ${j + 1}">${esc(q.d[j] || '')}</textarea>`).join('')}<div class="row" style="gap:8px;margin-top:8px"><button class="chip" data-a="optsave" data-v="${q.key}">저장</button>${q.custom ? `<button class="chip" data-a="optauto" data-v="${q.key}">자동으로 되돌리기</button>` : ''}</div></div>`).join('') : '<p class="note">아직 입장을 마친 사람이 없어요</p>'}<button class="btn" style="margin-top:14px" data-a="close">닫기</button>`;
   }
   return `<div class="sheet" data-a="close"><div data-a="noop" role="dialog" aria-modal="true">${h}</div></div>`;
 }
@@ -569,6 +571,22 @@ const ACT = {
   kick(v) { if (confirm(`${nm(v)}을(를) 내보낼까요? 입력한 내용이 지워져요.`)) quiet(act({ a: 'kick', id: v })); },
   wipe() { if (confirm('모든 참가자, 답, 점수, 트리를 지워요. 되돌릴 수 없어요. 초기화할까요?')) quiet(act({ a: 'reset' }).then(() => { U.sheet = null; render(); })); },
   optsave(v) { const d = [0, 1, 2].map((j) => document.getElementById(`d-${v}-${j}`)?.value || ''); quiet(act({ a: 'opts', key: v, d }).then(() => toast('저장했어요'))); },
+  optcopy() {
+    const t = (V.review || []).map((q) => `#${q.key}${q.custom ? ' (직접 고침)' : ''}\n질문: ${q.label}\n정답: ${q.answer}\n${q.d.map((x) => '- ' + x).join('\n')}`).join('\n\n');
+    const old = () => { const e = document.createElement('textarea'); e.value = t; e.style.cssText = 'position:fixed;top:0;opacity:0'; document.body.append(e); e.select(); const ok = document.execCommand('copy'); e.remove(); return ok; };
+    const done = (ok) => { if (ok) toast('복사했어요'); else { document.getElementById('optall').value = t; toast('아래 칸의 글을 길게 눌러 복사해 주세요'); } };
+    if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => done(true), () => done(old())); else done(old());
+  },
+  // "#문제번호" 아래 "- 오답" 세 줄씩. 세 개가 다 있는 문제만 저장해요
+  async optpaste() {
+    const e = document.getElementById('optall'), R = V.review || [], L = [];
+    for (const b of e.value.split(/(?=#m[0-9a-f]{10})/)) {
+      const key = /^#(m[0-9a-f]{10})/.exec(b)?.[1], d = b.split('\n').map((x) => /^\s*[-–—•]\s*(.+)$/.exec(x)?.[1].trim()).filter(Boolean);
+      if (d.length === 3 && R.some((q) => q.key === key)) L.push({ key, d });
+    }
+    if (!L.length) { toast('넣을 오답을 찾지 못했어요'); return; }
+    try { for (const x of L) await act({ a: 'opts', ...x }); e.value = ''; e.blur(); await load(true); toast(`${L.length}문제를 저장했어요`); } catch { /* act가 이유를 보여 줘요 */ }
+  },
   optauto(v) { quiet(act({ a: 'opts', key: v, d: [] })); },
   gico(v) { U.f.icon = v; render(); },
   bsel(v) { U.f.ba = +v; U.err = ''; render(); },
