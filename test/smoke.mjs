@@ -90,7 +90,7 @@ for (let idx = 0; idx < S.length; idx++) {
     const Q = quizQ(g, st.i, st.b);
     assert.equal(Q.from, people[st.i].pid);
     const c0 = view(g, { pid: people[0].pid }).cur;
-    assert.equal(c0.ms, 20000); assert.ok(Math.abs(c0.tEnd - Date.now() - c0.ms) < 2000, '제한 시간'); assert.equal(c0.a, undefined, '공개 전에는 정답을 안 보냄');
+    assert.equal(c0.ms, 15000); assert.ok(Math.abs(c0.tEnd - Date.now() - c0.ms) < 2000, '제한 시간'); assert.equal(c0.a, undefined, '공개 전에는 정답을 안 보냄');
     if (st.b === 2) { assert.deepEqual(Q.opts.slice().sort(), ['가', '나', '다'].sort()); assert.equal(Q.opts[Q.a], '다', '섞인 뒤에도 거짓말이 정답'); }
     else if (st.b) { assert.equal(Q.opts.length, 2); assert.equal(Q.a, st.i % 2); await assert.rejects(as(people[(st.i + 1) % 7], 2), /잘못된/); }
     else { assert.equal(Q.opts.length, 4); assert.equal(Q.opts[Q.a], '답' + st.i); }
